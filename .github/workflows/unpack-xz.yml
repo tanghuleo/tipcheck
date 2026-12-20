@@ -1,0 +1,30 @@
+name: Unpack upload (xz)
+
+# One-time helper: unpacks bundle.tar.xz (uploaded through the website) into the repo
+# and adds the two Public Sans font files from the official @fontsource npm package.
+on:
+  push:
+    paths: ["bundle.tar.xz"]
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          tar xJf bundle.tar.xz
+          git rm -q bundle.tar.xz
+          npm pack @fontsource/public-sans@5.3.1 --silent
+          tar xzf fontsource-public-sans-5.3.1.tgz
+          mkdir -p tipcheck/web/static/fonts
+          cp package/files/public-sans-latin-400-normal.woff package/files/public-sans-latin-700-normal.woff tipcheck/web/static/fonts/
+          rm -rf package fontsource-public-sans-5.3.1.tgz
+          printf '%s\n' \
+            "edb388a938d470f8b44a273d7b4af7078e731f336afac02fc9376bdf0482193d  tipcheck/web/static/fonts/public-sans-latin-400-normal.woff" \
+            "cc68ee66e71f2bfe622768a17b09c6c40b93606094b40784634ea17ebbd1dc34  tipcheck/web/static/fonts/public-sans-latin-700-normal.woff" | sha256sum -c
+          git add -A
+          git -c user.name=tipcheck-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Add Tipcheck code"
+          git push
