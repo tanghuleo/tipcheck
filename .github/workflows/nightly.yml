@@ -1,0 +1,83 @@
+name: Nightly scan
+
+# Runs each weeknight after Massive publishes the day's prices (8:15 PM Eastern),
+# scores every U.S. stock with the frozen detector and commits the day's ledger file.
+# The commit time on GitHub is the public proof of when each flag was made.
+on:
+  schedule:
+    - cron: "30 1 * * 2-6"   # 8:30 PM EST / 9:30 PM EDT, Monday to Friday trading days
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Trading day to scan (YYYY-MM-DD). Leave blank for the latest."
+        required: false
+
+permissions:
+  contents: write
+
+concurrency: nightly-scan
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATA_SOURCE: massive
+      MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+      DATABASE_URL: sqlite:///data/tipcheck.db
+      DEMO_BANNER: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # Daily prices are kept between runs in the Actions cache, so a normal night
+      # needs one or two calls. The first run (or a lost cache) loads about six months.
+      - name: Restore price history
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+          restore-keys: prices-
+
+      - name: Pick the trading day
+        run: |
+          DAY="${{ inputs.date }}"
+          if [ -z "$DAY" ]; then DAY=$(TZ=America/New_York date +%F); fi
+          echo "DAY=$DAY" >> "$GITHUB_ENV"
+
+      - name: Load any missing days
+        run: |
+          mkdir -p data
+          python -m tipcheck backfill --days 130
+
+      - name: Scan
+        run: python -m tipcheck scan --date "$DAY"
+
+      - name: Save price history
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+
+      - name: Check the ledger
+        run: python -m tipcheck verify-ledger
+
+      - name: Commit the day's ledger
+        run: |
+          git config user.name "tipcheck-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ledger
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit for $DAY"
+          else
+            git commit -m "Ledger for $DAY"
+            git push
+          fi
