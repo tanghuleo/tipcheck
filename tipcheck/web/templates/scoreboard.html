@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Scoreboard: does the detector work? | {{ settings.site_name }}{% endblock %}
+{% block description %}Every flag, published before the outcome was known, compared with similar stocks the detector scored low.{% endblock %}
+{% block main %}
+<h1>Track record</h1>
+<p class="sub">Every flag is published the same evening, before anyone knows what happens next.</p>
+<p><span class="tabs">{% for opt in (5, 10, 30) %}{% if opt == h %}<strong>{{ opt }} days</strong>{% else %}<a href="/scoreboard?h={{ opt }}">{{ opt }} days</a>{% endif %}{% endfor %}</span></p>
+{% if sb.flagged.n and sb.control.n %}
+<div class="vs">
+  <div><b class="{{ sb.flagged.median_ret|tone }}">{{ sb.flagged.median_ret|pct }}</b><span>Flagged ({{ sb.flagged.n }}), median after {{ h }} days</span></div>
+  <div><b class="{{ sb.control.median_ret|tone }}">{{ sb.control.median_ret|pct }}</b><span>Similar jumps, not flagged ({{ sb.control.n }})</span></div>
+</div>
+{% else %}
+<p class="empty">No {{ h }}-day results yet.</p>
+{% endif %}
+
+<h2>{{ icon('list') }} Flagged vs. not flagged</h2>
+<div class="card table-scroll"><table>
+  <thead><tr><th>Measure</th><th class="num">Flagged (score {{ FLAG_THRESHOLD }}+)</th><th class="num">Control (score under {{ WARN_THRESHOLD }})</th></tr></thead>
+  <tbody>
+    <tr><td>Stocks with a {{ h }}-day result</td><td class="num">{{ sb.flagged.n }}</td><td class="num">{{ sb.control.n }}</td></tr>
+    <tr><td>Median return after {{ h }} trading days</td><td class="num {{ sb.flagged.median_ret|tone }}">{{ sb.flagged.median_ret|pct }}</td><td class="num {{ sb.control.median_ret|tone }}">{{ sb.control.median_ret|pct }}</td></tr>
+    <tr><td>Share that fell 50% or more</td><td class="num">{{ sb.flagged.share_fell_50|pct(False) }}</td><td class="num">{{ sb.control.share_fell_50|pct(False) }}</td></tr>
+    <tr><td>Share that rose 25% or more (false alarms)</td><td class="num">{{ sb.flagged.share_up_25|pct(False) }}</td><td class="num">{{ sb.control.share_up_25|pct(False) }}</td></tr>
+  </tbody>
+</table></div>
+
+<h2>{{ icon('chart-line') }} Other measures</h2>
+<dl class="figures">
+  <dt>Gap in median return</dt>
+  <dd>{% if sb.diff_median is not none %}{{ sb.diff_median|pct }}{% if sb.diff_ci %} (95% interval {{ sb.diff_ci[0]|pct }} to {{ sb.diff_ci[1]|pct }}){% endif %}{% else %}–{% endif %}</dd>
+  <dt>How much likelier a flagged stock was to halve</dt>
+  <dd>{% if sb.lift_fell_50 %}{{ '%.1f'|format(sb.lift_fell_50) }} times{% else %}–{% endif %}</dd>
+  <dt>Matched pairs (similar move and size, same day)</dt>
+  <dd>{% if sb.matched_n %}{{ sb.matched_n }} pairs; the flagged stock did worse in {{ sb.matched_share_worse|pct(False) }}, by a median {{ (-sb.matched_median_gap)|pct(False) }}{% else %}–{% endif %}</dd>
+  <dt>Median days from flag to peak</dt>
+  <dd>{{ '%g'|format(sb.median_days_to_peak) if sb.median_days_to_peak is not none else '–' }}</dd>
+  <dt>Median days from flag to a 50% drop</dt>
+  <dd>{{ '%g'|format(sb.median_days_to_halved) if sb.median_days_to_halved is not none else '–' }}</dd>
+  <dt>Flags still waiting for a {{ h }}-day result</dt>
+  <dd>{{ sb.pending }}</dd>
+</dl>
+<p class="small sub">Repeat flags within 20 days count once. <a href="/method">Method</a></p>
+
+<h2>{{ icon('trending-down') }} Higher score, bigger fall?</h2>
+{% if chart %}<div class="figure">{{ chart|safe }}</div>{% else %}<p class="empty">No results yet.</p>{% endif %}
+<p class="caption">Median move {{ h }} trading days later, by score.</p>
+
+<h2>{{ icon('triangle-alert') }} SEC actions on flagged stocks</h2>
+{% set reg = sb.regulatory %}
+{% if reg %}
+<div class="vs" style="margin-bottom:.8rem"><div><b>{{ reg|selectattr('flagged_on')|list|length }} of {{ reg|length }}</b><span>flagged before the SEC acted</span></div></div>
+<div class="card table-scroll"><table>
+  <thead><tr><th>Stock</th><th>Regulator action</th><th>Flagged</th><th class="num">Days earlier</th></tr></thead>
+  <tbody>
+  {% for r in reg[:20] %}
+    <tr><td><a class="ticker" href="/stock/{{ r.ticker }}">{{ r.ticker }}</a></td><td>{{ r.date|nice_date }}, {{ r.kind }}</td>
+      <td>{{ r.flagged_on|nice_date if r.flagged_on else 'not flagged' }}</td><td class="num">{{ r.days_earlier if r.days_earlier is not none else '–' }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<p class="empty">None yet.</p>
+{% endif %}
+
+{% if sb.tips_group %}
+<h2>{{ icon('users') }} Stocks people reported</h2>
+<div class="vs"><div><b class="{{ sb.tips_group.median_ret|tone }}">{{ sb.tips_group.median_ret|pct }}</b><span>Median, stocks with 5+ reports ({{ sb.tips_group.n }})</span></div><div><b>{{ sb.tips_group.share_fell_50|pct(False) }}</b><span>fell by half or more</span></div></div>
+{% endif %}
+
+<h2>{{ icon('circle-check') }} Did people change their minds?</h2>
+<div class="vs"><div><b>{{ changed }} of {{ planning }}</b><span>planned to buy, then changed their mind</span></div><div><b>{{ avoided|money }}</b><span>losses avoided (self-reported)</span></div></div>
+
+<h2>{{ icon('file-text') }} Latest scans</h2>
+<div class="card table-scroll"><table>
+  <thead><tr><th>Date</th><th class="num">Stocks</th><th class="num">Candidates</th><th class="num">Flagged</th><th>Type</th><th>Fingerprint</th></tr></thead>
+  <tbody>
+  {% for s in scans %}
+    <tr><td>{{ s.date|nice_date }}</td><td class="num">{{ '{:,}'.format(s.universe_size) }}</td><td class="num">{{ s.candidates }}</td><td class="num">{{ s.flagged }}</td>
+      <td>{{ {'live': 'Live', 'replay': 'Replay', 'sample': 'Sample'}[s.mode] }}</td>
+      <td class="small">{% set url = ledger_url(s.date, s.detector_version) %}{% if url %}<a href="{{ url }}" rel="noopener">{{ (s.file_hash or '')[:12] }}</a>{% else %}{{ (s.file_hash or '–')[:12] }}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="small sub">Only live scans count. <a href="/method#ledger">Verify the ledger</a></p>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "_macros.html" import rating %}
+{% block title %}{{ ticker }}: no data | {{ settings.site_name }}{% endblock %}
+{% block main %}
+<h1>{{ ticker }}</h1>
+<div style="margin:1rem 0">{{ rating('none', none, 'No data for ' ~ ticker, "Check the spelling. A stock you can't find on a normal brokerage is a warning sign.") }}</div>
+{% with prefill=ticker, light=True, checker_label="Try another ticker" %}{% include "_checker.html" %}{% endwith %}
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "_macros.html" import rating %}
+{% set vd = v.verdict %}
+{% block title %}{{ v.ticker }} stock: {{ LEVEL_TEXT[v.level]|lower }}? | {{ settings.site_name }}{% endblock %}
+{% block description %}{{ v.ticker }}{% if v.info and v.info.name %} ({{ v.info.name }}){% endif %} on {{ v.last_day|nice_date }}: {{ LEVEL_TEXT[v.level] }}{% if vd %}, score {{ vd.score }}/100{% endif %}. Warning signs, news check, tips reported and what happened after past flags.{% endblock %}
+{% block main %}
+<div class="stockhead">
+  <h1>{{ v.ticker }}</h1>
+  {% if v.info and v.info.name %}<span class="name">{{ v.info.name }}</span>{% endif %}
+  <span class="px">{{ v.close|price }}</span>
+  <span class="small sub">{{ v.last_day|nice_date }} close</span>
+</div>
+
+{% for e in v.events if e.kind in ('suspension', 'charge') %}{% if loop.first %}
+<div class="alertbar">{{ icon('triangle-alert', 18) }} SEC {{ 'suspended trading' if e.kind == 'suspension' else 'charges' }} {{ e.date|nice_date }}</div>
+{% endif %}{% endfor %}
+{% call rating(v.level, vd.score if vd else none, LEVEL_SHORT[v.level], 'Real news found' if vd and vd.news_explains else '') %}
+  <dl class="keys">
+    {% if v.recent_flag %}
+    <div><dt>Last flagged</dt><dd>{{ v.recent_flag.date.strftime('%b %-d') }}, {{ v.recent_flag.close|price }}</dd></div>
+    <div><dt>Since flag</dt><dd class="{{ v.recent_flag.change|tone }}">{{ v.recent_flag.change|pct }}</dd></div>
+    {% endif %}
+    <div><dt>Tip reports, 7 days</dt><dd class="{{ 'down' if v.tips >= 5 }}">{{ v.tips or 0 }}</dd></div>
+  </dl>
+{% endcall %}
+
+<div class="actions">
+  <a class="button" href="/tip?t={{ v.ticker }}">{{ icon('message-circle') }} I got a tip about {{ v.ticker }}</a>
+  <button class="ghost" type="button" id="share" data-url="{{ settings.site_url }}/stock/{{ v.ticker }}" data-title="{{ v.ticker }}: {{ LEVEL_TEXT[v.level] }}">{{ icon('share-2') }} Share</button>
+  <button class="ghost" type="button" id="watch" data-ticker="{{ v.ticker }}">{{ icon('eye') }} <span>Watch</span></button>
+</div>
+<p class="small sub" id="share-note" hidden></p>
+
+{% if v.chart %}
+<h2>{{ icon('chart-line') }} Price and volume</h2>
+<figure class="figure">
+<div class="chart-lg">{{ v.chart|safe }}</div>
+<div class="chart-sm">{{ v.chart_sm|safe }}</div>
+</figure>
+{% endif %}
+
+{% if vd %}
+<h2>{{ icon('list') }} Score breakdown</h2>
+{% set sigs = vd.signals|rejectattr('key', 'equalto', 'raw_points')|list %}
+{% set hits = sigs|selectattr('fired')|list %}
+{% set news = sigs|selectattr('key', 'equalto', 'catalyst')|list %}
+{% set rest = sigs|rejectattr('fired')|rejectattr('key', 'equalto', 'catalyst')|list %}
+<ul class="signals">
+{% for s in hits %}
+  <li class="on">{{ icon('triangle-alert') }}<span class="what">{{ s.label }}<span class="why">{{ s.detail }}</span></span><span class="pts">+{{ s.points }}</span></li>
+{% endfor %}
+{% for s in news %}
+  <li class="news">{{ icon('circle-check') }}<span class="what">Real news found<span class="why">{{ s.detail }}</span></span><span class="pts">{{ s.points }}</span></li>
+{% endfor %}
+{% if not hits and not news %}<li class="off">{{ icon('circle-check') }}<span class="what">Nothing triggered</span><span></span></li>{% endif %}
+  <li class="total"><span></span><span>Total <span class="why">Flag at {{ FLAG_THRESHOLD }}+ · <a href="/method">Method</a></span></span><span class="pts">{{ vd.score }}</span></li>
+</ul>
+{% if rest %}
+<details class="more">
+  <summary>{{ rest|length }} more checks, not triggered</summary>
+  <ul class="signals" style="margin-top:.5rem">
+  {% for s in rest %}<li class="off">{{ icon('circle-dot') }}<span class="what">{{ s.label }}<span class="why">{{ s.detail }}</span></span><span></span></li>{% endfor %}
+  </ul>
+</details>
+{% endif %}
+{% endif %}
+
+{% if v.flags %}
+<h2>{{ icon('flag') }} Flag history</h2>
+<div class="card table-scroll"><table>
+  <thead><tr><th>Flagged</th><th class="num hide-sm">Price</th><th class="num">Score</th><th class="num">5 days</th><th class="num">30 days</th><th class="num hide-sm">Worst drop</th></tr></thead>
+  <tbody>
+  {% for f in v.flags %}{% set o5 = f.outcomes.get(5) %}{% set o30 = f.outcomes.get(30) %}
+    <tr>
+      <td class="nowrap">{{ f.row.scan_date|nice_date }}{% if f.ledger_url %} <a href="{{ f.ledger_url }}" rel="noopener" title="Public record">{{ icon('external-link', 14) }}</a>{% endif %}</td>
+      <td class="num hide-sm">{{ f.row.close|price }}</td>
+      <td class="num">{{ f.row.score }}</td>
+      <td class="num {{ (o5.ret if o5 else None)|tone }}">{{ (o5.ret if o5 else None)|pct }}</td>
+      <td class="num {{ (o30.ret if o30 else None)|tone }}">{{ (o30.ret if o30 else None)|pct }}</td>
+      <td class="num down hide-sm">{{ (o30.max_drawdown if o30 else (o5.max_drawdown if o5 else None))|pct }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+
+{% if v.events %}
+<h2>{{ icon('triangle-alert') }} SEC actions</h2>
+<div class="card"><table><tbody>
+  {% for e in v.events %}
+    <tr><td class="nowrap sub">{{ e.date|nice_date }}</td><td>{% if e.url %}<a href="{{ e.url }}" rel="noopener">{{ e.title }}</a>{% else %}{{ e.title }}{% endif %}
+      {% if e.kind == 'fair_fund' %}<br><span class="small sub">Lost money here? Claims are free. Never pay a "recovery" firm.</span>{% endif %}</td></tr>
+  {% endfor %}
+</tbody></table></div>
+{% endif %}
+
+{% if v.credits %}
+<h2>{{ icon('star') }} Early reporters</h2>
+<div class="card"><table><tbody>
+{% for c in v.credits %}
+  <tr><td><b>@{{ c.handle }}</b></td><td class="sub">{{ c.date|nice_date }}</td><td class="num">{% if c.days_before and c.days_before > 0 %}{{ c.days_before }} days before the SEC{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% endif %}
+
+{% if v.calls %}
+<h2>{{ icon('megaphone') }} Promoted by</h2>
+<div class="card table-scroll"><table><tbody>
+  {% for c in v.calls %}
+    <tr><td class="nowrap sub">{{ c.call_date|nice_date }}</td><td class="nowrap"><a href="/promoter/{{ c.slug }}">{{ c.name }}</a></td>
+      <td>"{{ c.quote }}"{% if c.source_url %} <a href="{{ c.source_url }}" rel="noopener nofollow" title="Source">{{ icon('external-link', 14) }}</a>{% endif %}</td></tr>
+  {% endfor %}
+</tbody></table></div>
+{% endif %}
+
+<p class="small sub" style="margin-top:2rem">A flag describes trading patterns, not wrongdoing. <a href="/about#correct">Report an error</a></p>
+{% endblock %}
+{% block scripts %}
+<script src="/static/stock.js" defer></script>
+{% endblock %}

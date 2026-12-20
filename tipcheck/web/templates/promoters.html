@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Finance creators' stock calls, scored | {{ settings.site_name }}{% endblock %}
+{% block description %}Dated stock calls from popular finance creators, how they turned out against the market, and how often the stocks showed pump-like patterns.{% endblock %}
+{% block main %}
+<h1>Promoters</h1>
+<p class="sub">Stock calls from big finance creators, scored against the market.</p>
+<div class="card table-scroll"><table>
+  <thead><tr>
+    <th>Creator</th><th class="hide-sm">Platform</th><th class="num">Calls</th>
+    <th class="num">Beat the market</th><th class="num">Median vs. market</th>
+    <th class="num">Calls on flagged stocks</th>
+  </tr></thead>
+  <tbody>
+  {% for c in cards %}
+    <tr>
+      <td><a href="/promoter/{{ c.creator.slug }}">{{ c.creator.name }}</a></td>
+      <td class="hide-sm">{{ c.creator.platform }}</td>
+      <td class="num">{{ c.n }}</td>
+      <td class="num">{{ c.hit_rate|pct(False) }}</td>
+      <td class="num {{ c.median_excess|tone }}">{{ c.median_excess|pct }}</td>
+      <td class="num">{{ c.overlap_rate|pct(False) }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="empty">No creators tracked yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="small sub">"Calls on flagged stocks": share of calls on stocks flagged within 5 trading days. Describes the stock, not the creator's intent. <a href="/about#correct">Claim a page or report an error</a></p>
+{% endblock %}

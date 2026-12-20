@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Review queue{% endblock %}
+{% block main %}
+<h1>Review queue</h1>
+<p>Approve a call only if the creator clearly said this stock would rise or fall. Reject jokes, hypotheticals, quotes of other people and sponsor reads. Fix the ticker or direction before approving if the extraction got it wrong.</p>
+<table>
+  <thead><tr><th>Date</th><th>Creator</th><th>Extracted</th><th>Quote</th><th>Decision</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ r.call_date|nice_date }}</td>
+      <td>{{ r.name }}</td>
+      <td class="mono">{{ r.ticker }} {{ r.direction }}<br><span class="small muted">{{ r.extracted_by }}</span></td>
+      <td>"{{ r.quote }}"{% if r.source_url %}<br><a class="small" href="{{ r.source_url }}" rel="noopener">open source</a>{% endif %}</td>
+      <td>
+        <form method="post" action="/admin/review/{{ r.id }}">
+          <input type="hidden" name="token" value="{{ token }}">
+          <input class="field mono" name="ticker" value="{{ r.ticker }}" aria-label="Ticker" style="width:6rem">
+          <select name="direction" aria-label="Direction"><option {{ 'selected' if r.direction=='up' }}>up</option><option {{ 'selected' if r.direction=='down' }}>down</option></select>
+          <input class="field" name="reason" placeholder="Reason if rejecting" aria-label="Reason">
+          <div class="actions"><button name="action" value="approve">Approve</button><button class="secondary" name="action" value="reject">Reject</button></div>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="empty">Nothing waiting.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Error reports</h2>
+<table>
+  <thead><tr><th>Received</th><th>Page</th><th>Message</th><th></th></tr></thead>
+  <tbody>
+  {% for f in fixes %}
+    <tr><td>{{ f.created_at.date()|nice_date }}</td><td class="small">{{ f.page }}</td><td>{{ f.message }}<br><span class="small muted">{{ f.contact }}</span></td>
+      <td><form method="post" action="/admin/correction/{{ f.id }}"><input type="hidden" name="token" value="{{ token }}"><button class="secondary">Resolved</button></form></td></tr>
+  {% else %}
+    <tr><td colspan="4" class="empty">No open reports.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

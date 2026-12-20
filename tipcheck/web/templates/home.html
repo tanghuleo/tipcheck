@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="hero center">
+  <h1>Check a stock tip</h1>
+  <p>See if a stock trades like a pump-and-dump.</p>
+  {% if request.query_params.get('bad') %}<p class="down small">Use letters only, like XYZ.</p>{% endif %}
+  {% with prefill='' %}{% include "_checker.html" %}{% endwith %}
+</section>
+
+<section id="watchlist" hidden>
+  <h2>{{ icon('eye') }} Your watchlist</h2>
+  <div class="card"><table><tbody id="wl-body"></tbody></table></div>
+</section>
+
+<div class="grid">
+  <section>
+    <h2>{{ icon('flag') }} Flagged this week</h2>
+    <div class="card table-scroll">
+    {% if flagged %}
+    <table>
+      <thead><tr><th>Stock</th><th class="hide-sm">45 days</th><th>Flagged</th><th class="num">Jump</th><th class="num">Since</th><th class="num">Score</th></tr></thead>
+      <tbody>
+      {% for f in flagged[:10] %}{% set r = f.row %}
+        <tr>
+          <td><a class="ticker" href="/stock/{{ r.ticker }}">{{ r.ticker }}</a></td>
+          <td class="hide-sm">{{ f.spark|safe }}</td>
+          <td class="nowrap sub">{{ r.scan_date.strftime('%b %-d') }}</td>
+          <td class="num up">{{ r.pct_change|pct }}</td>
+          <td class="num {{ f.since|tone }}">{{ f.since|pct }}</td>
+          <td class="num"><span class="chip pump">{{ r.score }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="empty">Nothing flagged this week.</p>{% endif %}
+    </div>
+    <p class="small"><a href="/flagged">All {{ sb.total_flags }} flags {{ icon('arrow-right', 14) }}</a></p>
+  </section>
+
+  <section>
+    <h2>{{ icon('message-circle') }} Most-reported tips</h2>
+    <div class="card">
+    {% if tipped %}{% set top = tipped[0].n %}
+      <ul class="counts">
+      {% for t in tipped %}
+        <li><a class="ticker" href="/stock/{{ t.ticker }}">{{ t.ticker }}</a><span class="barfill" style="width:{{ (t.n / top * 100)|round(1) }}%"></span><span class="n">{{ t.n }}</span></li>
+      {% endfor %}
+      </ul>
+    {% else %}<p class="empty">No tips reported this week.</p>{% endif %}
+    </div>
+    <p class="small sub">People who got the same tip, last 7 days</p>
+    <a class="button ghost" href="/tip">{{ icon('message-circle') }} Report a tip you got</a>
+
+    {% if sb.flagged.n and sb.control.n %}
+    <h2>{{ icon('chart-line') }} Track record</h2>
+    <div class="vs">
+      <div><b class="{{ sb.flagged.median_ret|tone }}">{{ sb.flagged.median_ret|pct }}</b><span>Flagged stocks, 30 days later</span></div>
+      <div><b class="{{ sb.control.median_ret|tone }}">{{ sb.control.median_ret|pct }}</b><span>Similar jumps, not flagged</span></div>
+    </div>
+    <p class="small" style="margin-top:.5rem"><a href="/scoreboard">Full record {{ icon('arrow-right', 14) }}</a></p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/home.js" defer></script>{% endblock %}

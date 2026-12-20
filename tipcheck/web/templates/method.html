@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}How it works and how to check it | {{ settings.site_name }}{% endblock %}
+{% block main %}
+<h1>How it works</h1>
+<p>Every trading evening the scanner downloads the closing price and volume of every U.S. stock, picks out the ones that jumped sharply on heavy trading, and scores each of those from 0 to 100 for how closely the move matches the pattern of a pump-and-dump. The detector in use is <span class="mono">{{ version }}</span>; its rules are frozen for the whole test, and any change starts a new version with its own record.</p>
+
+<h2>Which stocks get scored</h2>
+<p>A stock becomes a candidate when all of these hold on the day (screen <span class="mono">{{ screen.version }}</span>):</p>
+<div class="card table-scroll"><table>
+  <tbody>
+    <tr><td>Price change from the previous close</td><td class="num">+{{ '%.0f'|format(screen.min_day_change * 100) }}% or more</td></tr>
+    <tr><td>Volume against its median of the prior {{ screen.rel_volume_lookback }} days</td><td class="num">{{ '%.0f'|format(screen.min_rel_volume) }}x or more</td></tr>
+    <tr><td>Closing price</td><td class="num">${{ '%.2f'|format(screen.min_close) }} or more</td></tr>
+    <tr><td>Dollar volume traded</td><td class="num">${{ '{:,}'.format(screen.min_dollar_volume) }} or more</td></tr>
+    <tr><td>Trading history</td><td class="num">{{ screen.min_history_days }} days or more</td></tr>
+  </tbody>
+</table></div>
+<p>Every candidate is saved with its score, flagged or not. The low scorers are the control group: they also jumped on heavy volume, so comparing the two groups shows whether the score adds anything beyond "it spiked."</p>
+
+<h2>What raises the score</h2>
+{% if version.startswith('tc') %}
+<p>The rules come from a scanner a high school student wrote to catch pumps during a stock-market contest. They were moved here unchanged except for three fixes and the removal of anything that gave trading advice. Points add up to a raw total, which is converted to the 0 to 100 score shown on each page.</p>
+<div class="card table-scroll"><table>
+  <thead><tr><th>Warning sign</th><th>Why it matters</th><th class="num">Points</th></tr></thead>
+  <tbody>
+    <tr><td>Price up 50% in a day (100% adds more)</td><td>Promoted stocks rise far faster than news could justify.</td><td class="num">30 / +20</td></tr>
+    <tr><td>Volume 5x its 30-day average (15x and 30x add more)</td><td>A flood of new buyers into a thinly traded stock is the core of the scheme.</td><td class="num">20 / +15 / +10</td></tr>
+    <tr><td>Kept climbing: 20% in 2 days, 30% in 3, 50% in 5</td><td>Promotion campaigns build over several days.</td><td class="num">10 / 15 / 20</td></tr>
+    <tr><td>Buying speeding up (last 2 days 1.5x the 3 before)</td><td>The push is still drawing people in.</td><td class="num">10</td></tr>
+    <tr><td>Buying drying up (under 0.6x)</td><td>New buyers are running out, which is when promoters sell.</td><td class="num">15</td></tr>
+    <tr><td>Closed more than 15% under the day's high</td><td>Someone sold heavily into the spike.</td><td class="num">25</td></tr>
+    <tr><td>Dormant before the run</td><td>Schemes favor stocks nobody was watching: small daily moves and thin trading in the 20 days before.</td><td class="num">10</td></tr>
+    <tr><td>Fewer than 10 million shares</td><td>A small supply of shares is easy to move.</td><td class="num">10</td></tr>
+    <tr><td>Market value under $50 million</td><td>Tiny companies have little public information.</td><td class="num">5</td></tr>
+    <tr><td>No news explains a big move (7 days)</td><td>A real jump usually has a reason you can read.</td><td class="num">10</td></tr>
+    <tr><td>Real news found: earnings, a deal, an approval, a contract, a material SEC filing</td><td>The move may be honest. The stock can still show warning signs but is never flagged.</td><td class="num">&minus;30</td></tr>
+  </tbody>
+</table></div>
+<p>Converting the raw total: 20 points (the scanner's original "watch" level) becomes {{ WARN_THRESHOLD }}, 45 (its "pump" level) becomes {{ FLAG_THRESHOLD }}, 70 becomes 80, and 120 or more becomes 100. The fixes: volume is now compared with the 30 days before the spike rather than a year that included the spike; the "dormant" test was rewritten because the original could almost never fire; and news keywords must start a word, so "dealer" no longer counts as a deal. Signals that needed intraday or after-hours data were dropped, since that data isn't available for every stock.</p>
+{% else %}
+<div class="card table-scroll"><table>
+  <thead><tr><th>Warning sign</th><th>Why it matters</th><th class="num">Points</th></tr></thead>
+  <tbody>
+    <tr><td>Large one-day price jump</td><td>Promoted stocks often rise far faster than news could justify.</td><td class="num">5 to 25</td></tr>
+    <tr><td>Big rise over five days</td><td>Pumps usually build over several days of promotion.</td><td class="num">10 or 15</td></tr>
+    <tr><td>Volume surge</td><td>A flood of new buyers into a thinly traded stock is the core of the scheme.</td><td class="num">10 to 25</td></tr>
+    <tr><td>Quiet beforehand</td><td>Schemes favor stocks nobody was watching.</td><td class="num">10</td></tr>
+    <tr><td>Small company</td><td>Small companies are cheap to move and have little public information.</td><td class="num">5 to 15</td></tr>
+    <tr><td>Share price under $5</td><td>Low-priced stocks are the most common targets.</td><td class="num">5</td></tr>
+    <tr><td>Over-the-counter listing</td><td>OTC companies file fewer reports.</td><td class="num">5</td></tr>
+    <tr><td>No news or filings in three days</td><td>A legitimate jump usually has a reason you can read.</td><td class="num">15</td></tr>
+    <tr><td>Material news found</td><td>Earnings, a buyout, a contract or an approval can explain the move.</td><td class="num">&minus;35</td></tr>
+  </tbody>
+</table></div>
+{% endif %}
+<p>A score of {{ FLAG_THRESHOLD }} or more is flagged as a pump-like pattern; {{ WARN_THRESHOLD }} to {{ FLAG_THRESHOLD - 1 }} shows some warning signs. The signs come from regulators' descriptions of these schemes, such as the SEC's <a href="https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-alerts/pump-and-dump-schemes-fueled-relationship-investment-scams-investor-alert" rel="noopener">investor alert on pump-and-dump schemes</a>.</p>
+
+<h2 id="ledger">The public ledger</h2>
+<p>Each evening's scores are written to a file, fingerprinted with SHA-256 and committed to a public GitHub repository{% if ledger_public %} (<a href="{{ ledger_public }}" rel="noopener">open the ledger</a>){% endif %}. The commit time is an outside timestamp: anyone can confirm that a flag existed before the stock's outcome did, and that no file was changed later.</p>
+<p>To check it yourself: download a day's file, run <span class="mono">shasum -a 256 2027-03-03.json</span>, and compare the result with the line for that file in <span class="mono">SHA256SUMS</span> and with the commit history.</p>
+<p>Only live scans count as evidence. Scores worked out later from stored prices are labeled "replay" and kept out of the headline results.</p>
+
+<h2>How results are measured</h2>
+<ul>
+  <li>Returns run from the close on the day of the flag, the first price anyone reading it could act on, to 5, 10 and 30 trading days later.</li>
+  <li>Each stock counts once per episode. A stock flagged again within 20 days is the same move.</li>
+  <li>Each flagged stock is also matched with the candidate from the same day that most resembles it in one-day move and company size.</li>
+  <li>Flags are checked against SEC trading suspensions and enforcement actions as they happen.</li>
+  <li>The gap between groups comes with a bootstrap confidence interval, so a lucky streak isn't mistaken for a result.</li>
+</ul>
+
+<h2>Limits</h2>
+<ul>
+  <li>The detector sees prices, volume, company size and news. It can't see who is promoting a stock or why, so a flag is never proof of fraud.</li>
+  <li>Honest events, such as a short squeeze or surprise news a source missed, can look like a pump.</li>
+  <li>Data is end-of-day. A scheme can start and collapse within a single day.</li>
+  <li>Prices come from a commercial data provider and filings from SEC EDGAR. Small mistakes in either flow into the scores.</li>
+</ul>
+{% endblock %}

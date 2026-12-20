@@ -1,0 +1,34 @@
+{% macro ruler(score) -%}
+{% set s = [[score, 0]|max, 100]|min %}
+<div class="ruler" role="img" aria-label="Score {{ score }} on a scale of 0 to 100. Warning signs start at {{ WARN_THRESHOLD }}, flags at {{ FLAG_THRESHOLD }}.">
+  <span class="zone w" style="left:{{ WARN_THRESHOLD }}%;width:{{ FLAG_THRESHOLD - WARN_THRESHOLD }}%"></span>
+  <span class="zone p" style="left:{{ FLAG_THRESHOLD }}%;width:{{ 100 - FLAG_THRESHOLD }}%"></span>
+  <span class="line"></span>
+  {% for t in range(0, 101, 10) %}<span class="tick" style="left:{{ t }}%"></span>{% endfor %}
+  <span class="cut" style="left:{{ WARN_THRESHOLD }}%"></span><span class="cut" style="left:{{ FLAG_THRESHOLD }}%"></span>
+  <span class="lbl start" style="left:0">0</span>
+  <span class="lbl" style="left:{{ WARN_THRESHOLD }}%">{{ WARN_THRESHOLD }} warning</span>
+  <span class="lbl" style="left:{{ FLAG_THRESHOLD }}%">{{ FLAG_THRESHOLD }} flag</span>
+  <span class="lbl end" style="left:100%">100</span>
+  <span class="pin" style="left:{{ s }}%">{{ score }}</span>
+</div>
+{%- endmacro %}
+
+{% macro rating(level, score, word, note='') -%}
+{% set s = [[score or 0, 0]|max, 100]|min %}
+<div class="rating {{ level }}">
+  <div class="badge">{{ score if score is not none else '–' }}</div>
+  <div class="rbody">
+    <p class="word">{{ word }}</p>
+    {% if score is not none %}
+    <div class="meter" role="img" aria-label="Score {{ score }} of 100. {{ WARN_THRESHOLD }} to {{ FLAG_THRESHOLD - 1 }} is watch, {{ FLAG_THRESHOLD }} and up is flagged.">
+      <span class="z1" style="flex:{{ WARN_THRESHOLD }}"></span><span class="z2" style="flex:{{ FLAG_THRESHOLD - WARN_THRESHOLD }}"></span><span class="z3" style="flex:{{ 100 - FLAG_THRESHOLD }}"></span>
+      <i style="left:{{ s }}%"></i>
+    </div>
+    <div class="scale"><span style="left:{{ WARN_THRESHOLD / 2 }}%">Normal</span><span style="left:{{ (WARN_THRESHOLD + FLAG_THRESHOLD) / 2 }}%">Watch</span><span style="left:{{ (FLAG_THRESHOLD + 100) / 2 }}%">Flagged</span></div>
+    {% endif %}
+    {% if note %}<p class="note">{{ note }}</p>{% endif %}
+  </div>
+  {{ caller() if caller is defined else '' }}
+</div>
+{%- endmacro %}

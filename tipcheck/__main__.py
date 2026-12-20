@@ -1,0 +1,162 @@
+"""Command line: python -m tipcheck <command>
+
+  scan [--date YYYY-MM-DD]      run today's scan (the forward test) and write the ledger
+  backfill --days N             store N past days of bars without scoring (needed once, for history)
+  replay --start D --end D      score past days from stored bars (marked 'replay', never evidence)
+  outcomes                      record 5/10/30-day outcomes for every score
+  sec-import                    import SEC trading suspensions and Fair Fund notices
+  collect                       pull new posts and episodes from tracked creators
+  extract                       pull stock calls out of new creator items into the review queue
+  verify-ledger                 check every ledger file against its fingerprint
+  check-detector                sanity-check the configured detector on the sample market
+  demo                          build a demo database from the fictional sample market
+  serve [--port 8000]           run the website
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from datetime import date, timedelta
+
+from . import db, ledger, outcomes
+from .config import settings
+
+
+def _detector():
+    from .detector.base import load_detector
+    return load_detector()
+
+
+def cmd_scan(args) -> None:
+    from .data.base import get_market_data
+    from .scan import run_scan
+
+    day = date.fromisoformat(args.date) if args.date else date.today()
+    if (date.today() - day).days > 3:
+        sys.exit("A live scan must be run within three days of the trading day. Use `replay` for older days.")
+    md = get_market_data()
+    det = _detector()
+    with db.get_engine().begin() as conn:
+        res = run_scan(conn, md, det, day, mode="live")
+        n = outcomes.update_outcomes(conn)
+    if res.skipped and not res.verdicts:
+        print(f"{day}: no scan (market closed or already scanned)")
+        return
+    commit = ledger.commit(day)
+    if commit:
+        with db.get_engine().begin() as conn:
+            conn.execute(db.scans.update().where(
+                (db.scans.c.date == day) & (db.scans.c.detector_version == det.version)).values(commit=commit))
+    print(f"{day}: {res.universe} stocks, {len(res.verdicts)} candidates, {len(res.flagged)} flagged; "
+          f"ledger {res.file_hash}; {n} outcomes updated")
+
+
+def cmd_backfill(args) -> None:
+    from .data.base import get_market_data
+    from . import store
+
+    md = get_market_data()
+    end = date.today() - timedelta(days=1)
+    d = end - timedelta(days=int(args.days * 7 / 5) + 5)
+    with db.get_engine().begin() as conn:
+        have = set(store.trading_days(conn))
+    while d <= end:
+        if d.weekday() < 5 and d not in have:
+            try:
+                bars = md.grouped_daily(d)
+            except Exception as e:  # e.g. today's prices aren't published yet (403 before 8:15 PM ET)
+                print(f"{d}: not available yet ({e.__class__.__name__}); stopping here")
+                break
+            if bars:
+                with db.get_engine().begin() as conn:
+                    store.upsert_bars(conn, bars)
+                print(f"{d}: {len(bars)} bars")
+        d += timedelta(days=1)
+
+
+def cmd_replay(args) -> None:
+    from .data.base import get_market_data
+    from .scan import run_scan
+    from . import store
+
+    md = get_market_data()
+    det = _detector()
+    start, end = date.fromisoformat(args.start), date.fromisoformat(args.end)
+    with db.get_engine().begin() as conn:
+        for d in store.trading_days(conn, start, end):
+            res = run_scan(conn, md, det, d, mode="replay", fetch=False, write_ledger=False)
+            print(f"{d}: {len(res.verdicts)} candidates, {len(res.flagged)} flagged")
+        outcomes.update_outcomes(conn)
+
+
+def cmd_outcomes(args) -> None:
+    with db.get_engine().begin() as conn:
+        print(f"{outcomes.update_outcomes(conn)} outcomes recorded")
+
+
+def cmd_sec_import(args) -> None:
+    from .sec_feeds import import_all
+    with db.get_engine().begin() as conn:
+        print(import_all(conn))
+
+
+def cmd_collect(args) -> None:
+    from .creators.collect import collect_all
+    with db.get_engine().begin() as conn:
+        print(f"{collect_all(conn)} new items")
+
+
+def cmd_extract(args) -> None:
+    from .creators.extract import extract_pending
+    with db.get_engine().begin() as conn:
+        print(f"{extract_pending(conn, limit=args.limit)} claims added to the review queue")
+
+
+def cmd_verify(args) -> None:
+    problems = ledger.verify()
+    if problems:
+        print("\n".join(problems))
+        sys.exit(1)
+    print("All ledger files match their fingerprints.")
+
+
+def cmd_check_detector(args) -> None:
+    from .detector.check import check
+    problems = check(_detector())
+    print("\n".join(problems) if problems else "Detector passed the checks.")
+    sys.exit(1 if problems else 0)
+
+
+def cmd_demo(args) -> None:
+    from .demo import build_demo
+    build_demo(days=args.days)
+
+
+def cmd_serve(args) -> None:
+    import uvicorn
+    uvicorn.run("tipcheck.web.app:app", host=args.host, port=args.port, reload=args.reload)
+
+
+def main(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(prog="tipcheck")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("scan"); s.add_argument("--date"); s.set_defaults(fn=cmd_scan)
+    s = sub.add_parser("backfill"); s.add_argument("--days", type=int, default=80); s.set_defaults(fn=cmd_backfill)
+    s = sub.add_parser("replay"); s.add_argument("--start", required=True); s.add_argument("--end", required=True)
+    s.set_defaults(fn=cmd_replay)
+    sub.add_parser("outcomes").set_defaults(fn=cmd_outcomes)
+    sub.add_parser("sec-import").set_defaults(fn=cmd_sec_import)
+    sub.add_parser("collect").set_defaults(fn=cmd_collect)
+    s = sub.add_parser("extract"); s.add_argument("--limit", type=int, default=50); s.set_defaults(fn=cmd_extract)
+    sub.add_parser("verify-ledger").set_defaults(fn=cmd_verify)
+    sub.add_parser("check-detector").set_defaults(fn=cmd_check_detector)
+    s = sub.add_parser("demo"); s.add_argument("--days", type=int, default=260); s.set_defaults(fn=cmd_demo)
+    s = sub.add_parser("serve"); s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8000); s.add_argument("--reload", action="store_true")
+    s.set_defaults(fn=cmd_serve)
+    args = p.parse_args(argv)
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    main()

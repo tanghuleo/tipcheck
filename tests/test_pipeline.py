@@ -1,0 +1,108 @@
+from datetime import date
+
+from sqlalchemy import func, select
+
+from tipcheck import db, ledger, stats
+from tipcheck.creators.extract import pattern_claims
+from tipcheck.creators.collect import parse_feed
+from tipcheck.data.sample import SampleMarket
+from tipcheck.detector.check import check
+from tipcheck.detector.reference import ReferenceDetector
+from tipcheck.detector.core import CoreDetector, to_site_score
+from tipcheck.sec_feeds import match_tickers, parse_suspensions_rss
+
+
+def test_detector_passes_checks():
+    assert check(ReferenceDetector(), SampleMarket(days=100, n_stocks=60, seed=5), samples=120) == []
+
+
+def test_core_detector_passes_checks():
+    assert check(CoreDetector(), SampleMarket(days=100, n_stocks=60, seed=5), samples=120) == []
+
+
+def test_raw_levels_land_on_site_thresholds():
+    # WATCH 20 -> warn line, PUMP 45 -> flag line, DUMP NOW 70 -> 80
+    assert (to_site_score(20), to_site_score(45), to_site_score(70)) == (35, 60, 80)
+    assert to_site_score(0) == 0 and to_site_score(500) == 100
+
+
+def test_core_real_news_never_flags():
+    from datetime import timedelta
+    from tipcheck.data.base import Bar, NewsItem
+    from tipcheck.detector.base import StockContext
+    d0 = date(2026, 1, 2)
+    bars = [Bar("X1AB", d0 + timedelta(days=i), 2, 2.05, 1.95, 2.0, 10_000) for i in range(40)]
+    spike = Bar("X1AB", d0 + timedelta(days=40), 2.0, 6.5, 2.0, 5.0, 900_000)
+    news = [NewsItem("X1AB", spike.date, "X1AB agrees to be acquired at a 150% premium", "wire")]
+    quiet = CoreDetector().score(StockContext("X1AB", spike.date, bars + [spike], 20e6, 4e6))
+    newsy = CoreDetector().score(StockContext("X1AB", spike.date, bars + [spike], 20e6, 4e6, news=news))
+    assert quiet.flagged and quiet.score == 100
+    assert not newsy.flagged and newsy.news_explains
+
+
+def test_sample_tickers_are_never_real_format():
+    m = SampleMarket(days=80, n_stocks=50, seed=2)
+    assert all(any(ch.isdigit() for ch in s.ticker) for s in m.stocks)
+
+
+def test_scan_writes_scores_and_ledger(demo_engine):
+    with demo_engine.connect() as c:
+        scans = c.execute(select(func.count()).select_from(db.scans)).scalar()
+        flagged = c.execute(select(func.count()).select_from(db.scores).where(db.scores.c.flagged.is_(True))).scalar()
+        control = c.execute(select(func.count()).select_from(db.scores).where(db.scores.c.score < 35)).scalar()
+    assert scans == 100
+    assert flagged > 5 and control > 5
+    from tipcheck import demo
+    assert ledger.verify(demo.DEMO_LEDGER) == []
+
+
+def test_ledger_refuses_to_rewrite(tmp_path):
+    ledger.write_day(date(2027, 1, 4), "t-1", {"a": 1}, tmp_path)
+    ledger.write_day(date(2027, 1, 4), "t-1", {"a": 1}, tmp_path)  # same content is fine
+    try:
+        ledger.write_day(date(2027, 1, 4), "t-1", {"a": 2}, tmp_path)
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("rewrote a ledger file")
+    f = tmp_path / "t-1" / "2027" / "2027-01-04.json"
+    f.write_text("tampered")
+    assert ledger.verify(tmp_path)
+
+
+def test_scoreboard_separates_groups(demo_engine):
+    with demo_engine.connect() as c:
+        sb = stats.scoreboard(c, 10)
+    assert sb.flagged.n > 0 and sb.control.n > 0
+    assert sb.flagged.median_ret < sb.control.median_ret
+
+
+def test_episode_dedupe():
+    rows = [{"ticker": "A1BC", "scan_date": date(2027, 1, d)} for d in (4, 5, 6, 28)]
+    assert len(stats.first_in_episode(rows)) == 2
+
+
+def test_pattern_claims():
+    found = pattern_claims("I'm loading up on $ABCD before earnings. $EFG looks overvalued, I'd sell.")
+    assert {(c["ticker"], c["direction"]) for c in found} == {("ABCD", "up"), ("EFG", "down")}
+
+
+def test_parse_feeds():
+    rss = """<rss><channel><item><title>Ep 12: $ABCD</title><link>https://x.test/12</link>
+    <pubDate>Mon, 04 Jan 2027 10:00:00 GMT</pubDate><description>&lt;p&gt;Buy $ABCD&lt;/p&gt;</description>
+    <enclosure url="https://x.test/12.mp3" type="audio/mpeg"/></item></channel></rss>"""
+    items = parse_feed(rss)
+    assert items[0]["audio"] == "https://x.test/12.mp3" and items[0]["text"] == "Buy $ABCD"
+    atom = """<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/"><entry>
+    <title>Video</title><link href="https://y.test/v"/><published>2027-01-05T00:00:00+00:00</published>
+    <media:group><media:description>$EFG to the moon</media:description></media:group></entry></feed>"""
+    assert parse_feed(atom)[0]["text"] == "$EFG to the moon"
+
+
+def test_suspension_parsing_and_matching():
+    rss = """<rss><channel><item><title>Example Holdings Ltd.</title><link>https://sec.test/1</link>
+    <pubDate>Wed, 14 Oct 2026 00:00:00 GMT</pubDate></item></channel></rss>"""
+    s = parse_suspensions_rss(rss)[0]
+    assert s["date"] == date(2026, 10, 14)
+    assert match_tickers({"EXMP": "EXAMPLE HOLDINGS LTD", "OTHR": "Other Co"}, s["company"]) == "EXMP"
+    assert match_tickers({"EXMP": "Example Systems"}, s["company"]) is None

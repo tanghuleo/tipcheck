@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Got a stock tip? Check it and report it | {{ settings.site_name }}{% endblock %}
+{% block description %}Paste the stock tip you got. See whether the stock shows a pump-and-dump pattern, how many others got the same tip, and report it to the SEC.{% endblock %}
+{% set SHORT = {"group_chat": "Group chat", "dm": "Message from a stranger", "social_post": "Social media", "ad": "Ad", "friend": "Friend or family", "other": "Other"} %}
+{% set SICON = {"group_chat": "users", "dm": "mail", "social_post": "megaphone", "ad": "megaphone", "friend": "users", "other": "circle-dot"} %}
+{% block main %}
+<section class="hero center" style="padding-bottom:.5rem">
+  <h1>Report a stock tip</h1>
+  <p>Check a tip you got, then file it with the SEC.</p>
+</section>
+
+<form id="tipform" class="panel" autocomplete="off" style="max-width:40rem;margin:1rem auto 0">
+  <label class="lbl" for="msg">The message <span class="sub small">(optional, stays on your device)</span></label>
+  <textarea id="msg" placeholder="Paste the message you got">{{ shared }}</textarea>
+  <div id="found" class="found" hidden></div>
+
+  <label class="lbl" for="ticker" style="margin-top:1rem">Ticker</label>
+  <input class="field" id="ticker" name="ticker" value="{{ ticker }}" placeholder="XYZ" autocapitalize="characters" spellcheck="false" maxlength="10" style="max-width:10rem;font-weight:700;text-transform:uppercase" required>
+
+  <fieldset class="sources" style="margin-top:1rem">
+    <legend>Where did it come from?</legend>
+    {% for key in CHANNELS %}
+    <label title="{{ CHANNELS[key] }}"><input type="radio" name="channel" value="{{ key }}" {{ 'checked' if key == 'group_chat' }}>{{ icon(SICON[key], 16) }} {{ SHORT[key] }}</label>
+    {% endfor %}
+  </fieldset>
+  <button type="submit" id="go">Check this tip</button>
+</form>
+
+<section id="result" class="panel" hidden aria-live="polite" style="max-width:40rem;margin:1rem auto 0">
+  <h2 id="r-title"></h2>
+  <div id="r-verdict" class="rating none">
+    <div class="badge" id="r-score">–</div>
+    <div class="rbody">
+      <p class="word" id="r-headline"></p>
+      <div id="r-meter">
+        <div class="meter" role="img" id="r-meterbar"><span class="z1" style="flex:{{ WARN_THRESHOLD }}"></span><span class="z2" style="flex:{{ FLAG_THRESHOLD - WARN_THRESHOLD }}"></span><span class="z3" style="flex:{{ 100 - FLAG_THRESHOLD }}"></span><i id="r-pin"></i></div>
+        <div class="scale"><span style="left:{{ WARN_THRESHOLD / 2 }}%">Normal</span><span style="left:{{ (WARN_THRESHOLD + FLAG_THRESHOLD) / 2 }}%">Watch</span><span style="left:{{ (FLAG_THRESHOLD + 100) / 2 }}%">Flagged</span></div>
+      </div>
+      <p class="note" id="r-meta"></p>
+    </div>
+  </div>
+  <p id="r-tips" style="margin-top:.8rem"></p>
+  <ul id="r-reasons" class="small"></ul>
+  <p><a id="r-link" href="#">Full page {{ icon('arrow-right', 14) }}</a></p>
+
+  <div id="decide">
+    <p class="lbl">Were you going to buy it?</p>
+    <div class="actions" id="q1" style="margin-top:0">
+      <button type="button" class="ghost" data-plan="yes">Yes</button>
+      <button type="button" class="ghost" data-plan="no">No</button>
+    </div>
+    <div id="q2" hidden>
+      <p class="lbl" style="margin-top:1rem">Still going to?</p>
+      <input class="field" id="amount" inputmode="decimal" placeholder="Amount, optional ($)" style="max-width:14rem">
+      <div class="actions">
+        <button type="button" class="ghost" data-still="yes">Yes</button>
+        <button type="button" class="ghost" data-still="no">No, I'll pass</button>
+      </div>
+    </div>
+    <p id="thanks" class="small sub" hidden>{{ icon('check', 14) }} Thanks. Saved anonymously.</p>
+  </div>
+</section>
+
+<section id="report" class="panel" hidden style="max-width:40rem;margin:1rem auto 0">
+  <h2>{{ icon('send') }} Send it to the SEC</h2>
+  <div class="why3">
+    <div>{{ icon('star') }}<span><b>Possible reward</b>10–30% of penalties over $1M. <a href="https://www.sec.gov/about/offices/owb/owb-faq.shtml" rel="noopener">Rules</a></span></div>
+    <div>{{ icon('shield-check') }}<span><b>Money back</b>If the SEC wins, victims can claim. Free. <a href="https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/investor-bulletin-how-victims-securities-law-violations-may-recover-money-1" rel="noopener">How</a></span></div>
+    <div>{{ icon('flag') }}<span><b>Get credit</b>Your handle shows if this stock collapses.</span></div>
+  </div>
+
+  <p class="lbl">The SEC form, field by field <span class="sub small">(fill in the [brackets])</span></p>
+  <ol class="fields" id="fields"></ol>
+  <div class="actions">
+    <a class="button" href="https://www.sec.gov/tcr" target="_blank" rel="noopener">{{ icon('external-link') }} Open SEC tip form</a>
+    <button type="button" class="ghost" id="copy">{{ icon('copy') }} <span>Copy all</span></button>
+    <a class="button ghost" id="ic3" href="https://www.ic3.gov" target="_blank" rel="noopener" hidden>{{ icon('external-link') }} FBI (IC3)</a>
+  </div>
+
+  <h3>Evidence to keep</h3>
+  <ul class="ticks">
+    <li>{{ icon('check', 16) }} Screenshots with date and time</li>
+    <li>{{ icon('check', 16) }} The sender's name, number or profile</li>
+    <li>{{ icon('check', 16) }} The group name and how you were added</li>
+    <li>{{ icon('check', 16) }} Any site or app they sent you to</li>
+    <li>{{ icon('check', 16) }} Your trade records, if you bought</li>
+  </ul>
+
+  <h3>Credit for filing</h3>
+  <form id="credit">
+    <label class="small" style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" id="filed" required> I filed with the SEC or FBI</label>
+    <div class="actions">
+      <input class="field" id="handle" placeholder="your_handle" maxlength="24" style="max-width:14rem" required>
+      <button type="submit" class="ghost">Add my handle</button>
+    </div>
+    <p class="small sub" id="credit-msg" hidden></p>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="/static/tip.js" defer></script>
+{% endblock %}

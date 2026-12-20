@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}About and corrections | {{ settings.site_name }}{% endblock %}
+{% block main %}
+<h1>About</h1>
+<p>{{ settings.site_name }} is a free research project by a high school student. I built it because pump-and-dump schemes increasingly reach people through group chats, ads and social media, and most of the people who get those tips have no quick way to check them.</p>
+<p>The site doesn't sell anything, doesn't run ads and doesn't give investment advice. It never tells anyone to buy, sell or short a stock.</p>
+<p>What the site stores: the ticker, date and channel of a tip you report (never the message itself), your optional answer to "were you planning to buy?", and a handle if you choose one. A random cookie stops one person from counting the same tip twice.</p>
+{% if settings.contact_email %}<p>Contact: <a href="mailto:{{ settings.contact_email }}">{{ settings.contact_email }}</a></p>{% endif %}
+
+<h2 id="correct">Report an error or claim a page</h2>
+{% if sent == 1 %}<p class="up"><strong>Thanks. Your note was received and will be reviewed.</strong> Corrections are made quickly and noted on the page.</p>{% endif %}
+<form method="post" action="/correction">
+  <p><label for="page">Which page?</label><br><input class="field" id="page" name="page" required value="{{ request.headers.get('referer', '') }}"></p>
+  <p><label for="message">What's wrong, or what context should be added?</label><br><textarea id="message" name="message" required></textarea></p>
+  <p><label for="contact">How to reach you (optional)</label><br><input class="field" id="contact" name="contact"></p>
+  <button type="submit">Send</button>
+</form>
+{% endblock %}

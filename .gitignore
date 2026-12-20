@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+tipcheck.db*
+demo-ledger/
+.pytest_cache/
+
+# Price history used by the nightly scan (kept in the Actions cache, not in git)
+/data/

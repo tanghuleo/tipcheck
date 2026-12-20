@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ c.creator.name }}: stock calls and results | {{ settings.site_name }}{% endblock %}
+{% block main %}
+<h1>{{ c.creator.name }}</h1>
+<p class="muted">{{ c.creator.platform }}{% if c.creator.followers %} · about {{ '{:,}'.format(c.creator.followers) }} followers{% endif %}{% if c.creator.url %} · <a href="{{ c.creator.url }}" rel="noopener nofollow">their page</a>{% endif %}</p>
+
+<dl class="figures">
+  <dt>Calls tracked</dt><dd>{{ c.n }}</dd>
+  <dt>Calls that beat the market</dt><dd>{{ c.hit_rate|pct(False) }} of {{ c.scored|length }} with a result</dd>
+  <dt>Median result against the market</dt><dd class="{{ c.median_excess|tone }}">{{ c.median_excess|pct }}</dd>
+  <dt>Calls on stocks flagged within 5 trading days</dt><dd>{{ c.overlap_rate|pct(False) }}</dd>
+</dl>
+
+{% if c.creator.statement %}
+<h2>Statement from {{ c.creator.name }}</h2>
+<p>{{ c.creator.statement }}</p>
+{% endif %}
+
+<h2>Every call</h2>
+<div class="card table-scroll"><table>
+  <thead><tr><th>Date</th><th>Stock</th><th>Call</th><th>What they said</th><th class="num">Stock</th><th class="num">vs. market</th><th>Flagged nearby</th></tr></thead>
+  <tbody>
+  {% for k in c.calls %}
+    <tr>
+      <td>{{ k.call_date|nice_date }}</td>
+      <td><a class="ticker" href="/stock/{{ k.ticker }}">{{ k.ticker }}</a></td>
+      <td>{{ 'Rise' if k.direction == 'up' else 'Fall' }}</td>
+      <td>"{{ k.quote }}"{% if k.source_url %} <a class="small" href="{{ k.source_url }}" rel="noopener nofollow">source</a>{% endif %}</td>
+      <td class="num {{ k.ret|tone }}">{{ k.ret|pct }}</td>
+      <td class="num {{ k.excess|tone }}">{{ k.excess|pct }}</td>
+      <td>{{ k.flagged_near|nice_date if k.flagged_near else '' }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="empty">No reviewed calls yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="small sub">Results run from the close on the day of the call to the end of the creator's stated time frame, or to today if that hasn't arrived. "vs. market" subtracts the S&amp;P 500's move over the same days; for a call that a stock would fall, a fall counts as a gain. <a href="/about#correct">Report an error</a>.</p>
+{% endblock %}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ settings.site_name }}: check a stock tip before you buy{% endblock %}</title>
+<meta name="description" content="{% block description %}Got a hot stock tip? Check in ten seconds whether the stock shows the pattern of a pump-and-dump, with the evidence and a public track record.{% endblock %}">
+<link rel="canonical" href="{{ canonical }}">
+<link rel="stylesheet" href="/static/site.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/icons/192.png">
+<link rel="apple-touch-icon" href="/icons/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:site_name" content="{{ settings.site_name }}">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.description() }}">
+{% if og_image %}<meta property="og:image" content="{{ og_image }}"><meta name="twitter:card" content="summary_large_image">{% endif %}
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="top">
+  {% if demo %}<div class="demo"><div class="wrap"><p><strong>Demo data.</strong> All stocks and numbers here are made up (tickers with a digit, like K7FB).</p></div></div>{% endif %}
+  <div class="wrap bar">
+    <a class="brand" href="/"><img src="/icons/192.png" alt="">{{ settings.site_name }}</a>
+    {% set path = request.url.path %}
+    <nav class="nav" aria-label="Main">
+      <a href="/flagged" {% if path == '/flagged' %}aria-current="page"{% endif %} title="Flagged stocks">{{ icon('flag') }}<span>Flagged</span></a>
+      <a href="/promoters" {% if path.startswith('/promoter') %}aria-current="page"{% endif %} title="Promoters">{{ icon('megaphone') }}<span>Promoters</span></a>
+      <a href="/scoreboard" {% if path == '/scoreboard' %}aria-current="page"{% endif %} title="Track record">{{ icon('chart-line') }}<span>Track record</span></a>
+      <a class="cta" href="/tip">{{ icon('message-circle') }}<span>Report<span class="hide-sm"> a tip</span></span></a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+{% block main %}{% endblock %}
+</main>
+<footer>
+  <div class="wrap">
+    <span>A warning sign, not proof of fraud. Not investment advice.</span>
+    <a href="/method">How it works</a>
+    <a href="/about">About</a>
+    <a href="https://www.sec.gov/tcr" rel="noopener">SEC tip form</a>
+  </div>
+</footer>
+<script>
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(function () {}); }
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
