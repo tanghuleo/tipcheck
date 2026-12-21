@@ -95,3 +95,17 @@ def test_control_sample_scores_ordinary_spikes(tmp_path):
         ctl = control_sample(conn, md, load_detector("core"), n=50, exclude={"BBB"})
     assert ctl["rows"] and all(r["ticker"] == "AAA" for r in ctl["rows"])
     assert any(r["halved"] for r in ctl["rows"])
+
+
+def test_summary_keeps_early_data_cases_that_were_scored():
+    from tipcheck.study import summarize
+    warned = {"first_warning": {"trading_days_before_collapse": 10, "before_peak": True}, "first_flag": None}
+    cases = [
+        {"status": "scored", "data_limited": True, **warned},
+        {"status": "never passed the candidate screen", "data_limited": False,
+         "first_warning": None, "first_flag": None},
+        {"status": "not testable: the free plan's two years of prices start too close to the run-up",
+         "data_limited": True, "first_warning": None, "first_flag": None},
+    ]
+    s = summarize(cases, None)
+    assert s["with_prices"] == 2 and s["warned"] == 1 and s["not_testable"] == 1
