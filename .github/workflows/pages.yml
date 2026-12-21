@@ -1,0 +1,74 @@
+name: Publish site
+
+# Rebuilds the whole site as plain files after every nightly scan and publishes it on
+# GitHub Pages (tips.moneysenselab.com). Can also be run by hand from the Actions tab.
+on:
+  workflow_run:
+    workflows: ["Nightly scan"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATA_SOURCE: massive
+      MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+      DATABASE_URL: sqlite:///data/tipcheck.db
+      DEMO_BANNER: "false"
+      PYTHONUNBUFFERED: "1"
+      SITE_URL: https://tips.moneysenselab.com
+      LEDGER_PUBLIC_URL: https://github.com/${{ github.repository }}/blob/main/ledger
+      CORRECTIONS_URL: https://github.com/${{ github.repository }}/issues/new?title=Correction%3A%20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # The nightly scan's database (prices, scores, tracker). Read only here.
+      - name: Restore the scan database
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+          restore-keys: prices-
+
+      - name: SEC trading suspensions and Fair Fund notices
+        continue-on-error: true
+        run: python -m tipcheck sec-import
+
+      - name: Build the site
+        run: python -m tipcheck build --out _site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
