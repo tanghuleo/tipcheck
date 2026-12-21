@@ -1,4 +1,4 @@
-"""the scanner's detector, version tc-1.1.
+"""the scanner's detector, version tc-1.2.
 
 This is the scoring core of the scanner's scanner (`pd_scanner.py`, function `analyze_signals`),
 moved into the site so the public record runs on his rules. The weights, cut-offs and
@@ -57,6 +57,23 @@ Changed in tc-1.1 (December 21, 2026, after the first live scan)
     worth more than $300 million can show warning signs but is not flagged.
   The 1.0 record (one day) stays in the ledger under its own version.
 
+Changed in tc-1.2 (December 21, 2026, after a hand review of the 8 stocks 1.1 flagged on
+December 18 against FINRA's and the FBI's lists of pump-and-dump signs)
+  Four looked like real pump patterns, one was a bounce after a crash, and three had real
+  news the check missed (half-year results, a mine permit, a buyout). So:
+  * More news words: "results", "permit", "definitive agreement", "tender offer". SEC merger
+    proxies and tender offer filings (DEFM14A, PREM14A, SC TO-T, SC 14D9) also count as
+    real news.
+  * Two new warning signs, both on FINRA's list and both present in all four pump
+    patterns: a reverse split in the past year (+10) and an SEC filing to sell new shares
+    in the past 120 days (+10). These are the site's additions, not the scanner's.
+  * Bounce after a crash. A stock that fell 60% or more in the two weeks before today
+    and then jumps is rebounding, not being run up. It is held just under the flag line.
+  * If a news source fails to answer, the stock is held just under the flag line: "no
+    news" can't be claimed when the news wasn't read.
+  * Every headline and filing the news check read is saved with the score, so a later
+    review can see exactly why news did or didn't count.
+
 Scores. the scanner's raw points can reach about 215. The site shows 0 to 100 with a warning at
 35 and a flag at 60, so the raw score is mapped piece by piece so that his levels land on
 the site's: WATCH 20 -> 35, PUMP 45 -> 60, DUMP NOW 70 -> 80, and 120 or more -> 100.
@@ -102,10 +119,21 @@ CATALYST_KW = (
     "upgrade", "downgrade", "guidance", "fda", "approval", "contract",
     "dividend", "buyback", "offering", "ipo", "spinoff", "deal",
     "partnership", "beat", "raises", "raised",
+    # tc-1.2: words the December 18 review found missing
+    "results", "permit", "definitive agreement", "tender offer",
 )
 CATALYST_RE = re.compile(r"\b(?:" + "|".join(CATALYST_KW) + ")", re.IGNORECASE)
 MATERIAL_8K_ITEMS = {"1.01", "2.01", "2.02", "5.01", "7.01", "8.01"}
+DEAL_FORMS = {"DEFM14A", "PREM14A", "SC TO-T", "SC 14D9"}
 NEWS_LOOKBACK_DAYS = 7
+
+# tc-1.2 additions (not the scanner's weights)
+W_REVERSE_SPLIT = 10
+W_SHARE_SALE = 10
+REVERSE_SPLIT_DAYS = 365
+SHARE_SALE_DAYS = 120
+CRASH_LOOKBACK = 10   # trading days before today
+CRASH_DROP = 0.60     # fell this much from the high close in that window
 
 # Raw points -> site score. the scanner's levels land on the site's thresholds.
 _MAP = [(0, 0), (20, 35), (45, 60), (70, 80), (120, 100)]
@@ -138,7 +166,7 @@ def _pct(a: float, b: float) -> float:
 
 
 class CoreDetector:
-    version = "tc-1.1"
+    version = "tc-1.2"
 
     def score(self, ctx: StockContext) -> Verdict:
         if not is_common_stock(ctx.ticker, ctx.security_type):
@@ -225,15 +253,40 @@ class CoreDetector:
         add("micro_cap", "Tiny company", W["micro_cap"] if 0 < cap < 50_000_000 else 0,
             f"market value about ${cap / 1e6:,.0f} million" if cap else "company size unknown")
 
+        # tc-1.2: issuer warning signs from FINRA's list
+        if ctx.reverse_split_known:
+            rs = ctx.reverse_split
+            hit = rs is not None and 0 <= (ctx.day - rs).days <= REVERSE_SPLIT_DAYS
+            add("reverse_split", "Reverse split in the past year", W_REVERSE_SPLIT if hit else 0,
+                f"reverse split on {rs:%B %-d, %Y}" if hit else "none in the past year")
+        if ctx.share_sales is not None:
+            lo_s = ctx.day.toordinal() - SHARE_SALE_DAYS
+            sales = sorted((n for n in ctx.share_sales
+                            if lo_s <= n.published.toordinal() <= ctx.day.toordinal()),
+                           key=lambda n: n.published, reverse=True)
+            add("share_sale", "Filed to sell new shares", W_SHARE_SALE if sales else 0,
+                f"{len(sales)} filing(s) in the past {SHARE_SALE_DAYS} days, latest "
+                f"{sales[0].tags[0] if sales[0].tags else 'filing'} on {sales[0].published:%B %-d}"
+                if sales else f"none in the past {SHARE_SALE_DAYS} days")
+
         # News: anything in the last 7 days that explains the move?
         lo = ctx.day.toordinal() - NEWS_LOOKBACK_DAYS
-        recent = [n for n in ctx.news if lo <= n.published.toordinal() <= ctx.day.toordinal()]
-        explaining = [n.title for n in recent
-                      if CATALYST_RE.search(n.title) or MATERIAL_8K_ITEMS.intersection(n.tags)]
+        failed = [n for n in ctx.news if n.kind == "error"]
+        recent = [n for n in ctx.news
+                  if n.kind != "error" and lo <= n.published.toordinal() <= ctx.day.toordinal()]
+
+        def counts(n) -> bool:
+            return bool(CATALYST_RE.search(n.title) or MATERIAL_8K_ITEMS.intersection(n.tags)
+                        or DEAL_FORMS.intersection(n.tags))
+        explaining = [n.title for n in recent if counts(n)]
+        news_seen = [{"date": n.published.isoformat(), "source": n.source, "title": n.title[:200],
+                      "counts": counts(n)}
+                     for n in sorted(recent, key=lambda n: (n.published, n.title))][:20]
         big_move = rel_vol >= 5 or chg >= 0.2
-        no_catalyst = big_move and not explaining
+        no_catalyst = big_move and not explaining and not failed
         add("no_news", "No news explains the move", W["no_catalyst"] if no_catalyst else 0,
-            "nothing in the last 7 days" if not recent
+            f"a news source did not answer ({failed[0].source})" if failed and not explaining
+            else "nothing in the last 7 days" if not recent
             else f"{len(recent)} item(s) in the last 7 days, none about earnings, deals or approvals"
             if not explaining else f"{len(explaining)} item(s) could explain it")
 
@@ -257,6 +310,15 @@ class CoreDetector:
             if ctx.market_cap and ctx.market_cap > FLAG_MAX_MARKET_CAP:
                 held.append(f"company worth about ${ctx.market_cap / 1e6:,.0f} million, over the "
                             f"${FLAG_MAX_MARKET_CAP / 1e6:,.0f} million limit")
+            # tc-1.2: a jump right after a crash is a rebound, not a run-up
+            window_c = closes[-1 - CRASH_LOOKBACK:-1]
+            if len(window_c) >= 2 and max(window_c) > 0:
+                drop = 1 - window_c[-1] / max(window_c)
+                if drop >= CRASH_DROP:
+                    held.append(f"fell {drop:.0%} in the {CRASH_LOOKBACK} trading days before, "
+                                "so this looks like a bounce after a crash")
+            if failed and not explaining:
+                held.append("a news source did not answer, so news couldn't be ruled out")
             if held:
                 score = FLAG_THRESHOLD - 1
                 sig.append(Signal("gate", "Held below the flag line", False, 0, "; ".join(held)))
@@ -265,6 +327,7 @@ class CoreDetector:
             ticker=ctx.ticker, day=ctx.day, score=score, signals=sig,
             news_explains=bool(explaining), explaining_news=explaining[:5],
             version=self.version, pct_change=chg, rel_volume=rel_vol,
+            news_seen=news_seen, news_checked=not failed,
         )
 
 

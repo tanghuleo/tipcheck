@@ -68,8 +68,25 @@ def screen(conn: Connection, day: date) -> list[str]:
     return sorted(picks)
 
 
+SHARE_SALE_LOOKBACK_DAYS = 120
+REVERSE_SPLIT_LOOKBACK_DAYS = 365
+
+
+def reverse_splits(md: MarketData, day: date) -> dict[str, date] | None:
+    """Every reverse split in the year up to `day`, or None if the source can't say."""
+    fn = getattr(md, "reverse_splits", None)
+    if fn is None:
+        return None
+    try:
+        return fn(day - timedelta(days=REVERSE_SPLIT_LOOKBACK_DAYS), day)
+    except Exception as exc:  # a failed lookup must not stop the scan; points are skipped
+        print(f"reverse split lookup failed: {exc}")
+        return None
+
+
 def build_context(conn: Connection, md: MarketData, ticker: str, day: date,
-                  refresh_info: bool = True) -> StockContext | None:
+                  refresh_info: bool = True,
+                  splits: dict[str, date] | None = None) -> StockContext | None:
     hist = store.history(conn, ticker, day, 130)
     if len(hist) < 2 or hist[-1].date != day:
         return None
@@ -86,6 +103,8 @@ def build_context(conn: Connection, md: MarketData, ticker: str, day: date,
                 store.save_info(conn, fresh)
                 info = fresh
     news = md.news(ticker, day - timedelta(days=7), day)
+    sales_fn = getattr(md, "share_sales", None)
+    sales = sales_fn(ticker, day - timedelta(days=SHARE_SALE_LOOKBACK_DAYS), day) if sales_fn else None
     return StockContext(
         ticker=ticker, day=day, bars=hist,
         market_cap=info.market_cap if info else None,
@@ -93,14 +112,19 @@ def build_context(conn: Connection, md: MarketData, ticker: str, day: date,
         otc=hist[-1].otc, news=news,
         name=info.name if info else None,
         security_type=info.security_type if info else None,
+        reverse_split=splits.get(ticker) if splits is not None else None,
+        reverse_split_known=splits is not None,
+        share_sales=sales,
     )
 
 
 def score_day(conn: Connection, md: MarketData, detector: Detector,
               day: date) -> list[tuple[StockContext, Verdict]]:
     out = []
-    for t in screen(conn, day):
-        ctx = build_context(conn, md, t, day)
+    picks = screen(conn, day)
+    splits = reverse_splits(md, day) if picks else None
+    for t in picks:
+        ctx = build_context(conn, md, t, day, splits=splits)
         if ctx is not None:
             out.append((ctx, detector.score(ctx)))
     return out
@@ -132,7 +156,8 @@ def run_scan(conn: Connection, md: MarketData, detector: Detector, day: date,
             flagged=v.flagged, close=ctx.today.close, pct_change=v.pct_change,
             rel_volume=v.rel_volume, market_cap=ctx.market_cap,
             signals=[s.to_dict() for s in v.signals],
-            news={"explains": v.news_explains, "items": v.explaining_news},
+            news={"explains": v.news_explains, "items": v.explaining_news,
+                  "seen": v.news_seen, "checked": v.news_checked},
         ))
 
     path, digest = None, None
@@ -153,6 +178,8 @@ def run_scan(conn: Connection, md: MarketData, detector: Detector, day: date,
                     "rel_volume": round(v.rel_volume or 0, 2),
                     "signals": sorted(s.key for s in v.signals if s.fired),
                     "news_explains": v.news_explains,
+                    "news_checked": v.news_checked,
+                    "news_seen": v.news_seen,
                 }
                 for ctx, v in sorted(scored, key=lambda cv: cv[1].ticker)
             ],

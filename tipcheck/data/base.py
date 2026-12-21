@@ -38,7 +38,7 @@ class NewsItem:
     title: str
     source: str
     url: str = ""
-    kind: str = "news"  # news | filing
+    kind: str = "news"  # news | filing | error (the source did not answer)
     tags: tuple[str, ...] = field(default_factory=tuple)
 
 
@@ -52,7 +52,12 @@ class MarketData(Protocol):
         """Company name, size and identifiers, or None if unknown."""
 
     def news(self, ticker: str, start: date, end: date) -> list[NewsItem]:
-        """Headlines and filings for a ticker between two dates, inclusive."""
+        """Headlines and filings for a ticker between two dates, inclusive. A source that
+        fails adds one item with kind="error" instead of silently returning nothing."""
+
+    # Optional (detectors treat a missing method as "unknown"):
+    #   reverse_splits(start, end) -> dict[str, date]   latest reverse split per ticker
+    #   share_sales(ticker, start, end) -> list[NewsItem]   offering filings
 
 
 def get_market_data() -> MarketData:

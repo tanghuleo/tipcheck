@@ -72,6 +72,62 @@ def test_core_large_companies_are_not_flagged():
     assert v.score == 59 and not v.flagged
 
 
+def _news(ticker, day, title, kind="news", tags=()):
+    from tipcheck.data.base import NewsItem
+    return NewsItem(ticker, day, title, "wire", kind=kind, tags=tuple(tags))
+
+
+def test_core_reads_results_permits_and_buyouts():
+    # The three missed headlines from the December 18 review now count as real news.
+    closes, vols = [2.0] * 40 + [5.0], [10_000] * 40 + [900_000]
+    for title in ("Tokyo Lifestyle Co., Ltd. Reports First Six Months of Fiscal Year 2027 Financial Results",
+                  "Paramount Gold Achieves Historic Permitting Milestone at the Grassy Mountain Gold Project",
+                  "FFBW and TruStone sign definitive agreement"):
+        ctx = _ctx("X1AB", closes, vols)
+        ctx.news = [_news("X1AB", ctx.day, title)]
+        v = CoreDetector().score(ctx)
+        assert v.news_explains and not v.flagged, title
+        assert v.news_seen and v.news_seen[0]["counts"]
+    ctx = _ctx("X1AB", closes, vols)
+    ctx.news = [_news("X1AB", ctx.day, "DEFM14A filed", kind="filing", tags=["DEFM14A"])]
+    assert CoreDetector().score(ctx).news_explains
+
+
+def test_core_reverse_split_and_share_sale_add_points():
+    from datetime import timedelta
+    closes, vols = [2.0] * 40 + [2.5], [10_000] * 40 + [80_000]
+    base = CoreDetector().score(_ctx("X1AB", closes, vols, reverse_split_known=True, share_sales=[]))
+    ctx = _ctx("X1AB", closes, vols, reverse_split_known=True)
+    ctx.reverse_split = ctx.day - timedelta(days=90)
+    ctx.share_sales = [_news("X1AB", ctx.day - timedelta(days=30), "424B5 filed", kind="filing", tags=["424B5"])]
+    v = CoreDetector().score(ctx)
+    fired = {s.key for s in v.signals if s.fired}
+    assert {"reverse_split", "share_sale"} <= fired and v.score > base.score
+    # A split more than a year old and a sale outside 120 days don't count.
+    ctx.reverse_split = ctx.day - timedelta(days=400)
+    ctx.share_sales = [_news("X1AB", ctx.day - timedelta(days=200), "424B5 filed", kind="filing", tags=["424B5"])]
+    assert CoreDetector().score(ctx).score == base.score
+    # Unknown (no data source) adds no signal at all.
+    assert not any(s.key in {"reverse_split", "share_sale"}
+                   for s in CoreDetector().score(_ctx("X1AB", closes, vols)).signals)
+
+
+def test_core_bounce_after_crash_is_not_flagged():
+    # Like TVGN: fell over 80% in two weeks, then jumped 31% on a volume surge.
+    closes = [10.0] * 30 + [9.0, 7.0, 5.0, 3.5, 2.5, 2.0, 1.8, 1.6, 1.5, 1.4, 1.84]
+    vols = [20_000] * 40 + [400_000]
+    v = CoreDetector().score(_ctx("X1AB", closes, vols))
+    assert not v.flagged and any(s.key == "gate" and "bounce" in s.detail for s in v.signals)
+
+
+def test_core_holds_flag_when_news_source_fails():
+    closes, vols = [2.0] * 40 + [5.0], [10_000] * 40 + [900_000]
+    ctx = _ctx("X1AB", closes, vols)
+    ctx.news = [_news("X1AB", ctx.day, "Massive news failed: timeout", kind="error")]
+    v = CoreDetector().score(ctx)
+    assert not v.flagged and not v.news_checked
+
+
 def test_sample_tickers_are_never_real_format():
     m = SampleMarket(days=80, n_stocks=50, seed=2)
     assert all(any(ch.isdigit() for ch in s.ticker) for s in m.stocks)

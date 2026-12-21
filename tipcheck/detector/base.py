@@ -29,6 +29,10 @@ class StockContext:
     news: list[NewsItem] = field(default_factory=list)
     name: str | None = None
     security_type: str | None = None  # CS, WARRANT, RIGHT, UNIT, PFD, ETF ... when known
+    # None means the data source can't tell; the detector then adds no points.
+    reverse_split: date | None = None  # latest reverse split on or before `day`
+    reverse_split_known: bool = False
+    share_sales: list[NewsItem] | None = None  # offering filings in the months before `day`
 
     @property
     def today(self) -> Bar:
@@ -58,6 +62,10 @@ class Verdict:
     version: str
     pct_change: float | None = None
     rel_volume: float | None = None
+    # Every headline and filing the news check read, so a later review can see why news
+    # did or didn't count: {"date", "source", "title", "counts"}.
+    news_seen: list[dict] = field(default_factory=list)
+    news_checked: bool = True  # False when a news source failed to answer
 
     @property
     def flagged(self) -> bool:

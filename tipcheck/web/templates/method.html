@@ -32,12 +32,15 @@
     <tr><td>Dormant before the run</td><td>Schemes favor stocks nobody was watching: small daily moves and thin trading in the 20 days before.</td><td class="num">10</td></tr>
     <tr><td>Fewer than 10 million shares</td><td>A small supply of shares is easy to move.</td><td class="num">10</td></tr>
     <tr><td>Market value under $50 million</td><td>Tiny companies have little public information.</td><td class="num">5</td></tr>
+    <tr><td>Reverse split in the past year</td><td>Shrinking the share count props up a falling price and leaves few shares to move.</td><td class="num">10</td></tr>
+    <tr><td>Filed to sell new shares (120 days)</td><td>Insiders and lenders need buyers to sell into.</td><td class="num">10</td></tr>
     <tr><td>No news explains a big move (7 days)</td><td>A real jump usually has a reason you can read.</td><td class="num">10</td></tr>
-    <tr><td>Real news found: earnings, a deal, an approval, a contract, a material SEC filing</td><td>The move may be honest. The stock can still show warning signs but is never flagged.</td><td class="num">&minus;30</td></tr>
+    <tr><td>Real news found: earnings or results, a deal, an approval or permit, a contract, a material SEC filing</td><td>The move may be honest. The stock can still show warning signs but is never flagged.</td><td class="num">&minus;30</td></tr>
   </tbody>
 </table></div>
 <p>Converting the raw total: 20 points (the scanner's original "watch" level) becomes {{ WARN_THRESHOLD }}, 45 (its "pump" level) becomes {{ FLAG_THRESHOLD }}, 70 becomes 80, and 120 or more becomes 100. The fixes: volume is now compared with the 30 days before the spike rather than a year that included the spike; the "dormant" test was rewritten because the original could almost never fire; and news keywords must start a word, so "dealer" no longer counts as a deal. Signals that needed intraday or after-hours data were dropped, since that data isn't available for every stock.</p>
 <p>Version 1.1 adds three gates after the first live scan flagged 28 stocks in one night: only common stock is scored (no warrants, rights, units or funds), a flag needs trading at least 5 times the 30-day average, and a company worth more than $300 million can show warning signs but is never flagged.</p>
+<p>Version 1.2 follows a hand review of that night's 8 flags. It reads more kinds of news (results, permits, buyouts), adds the two warning signs above, and holds back a flag when the stock had just crashed (a bounce, not a run-up) or when a news source didn't answer.</p>
 {% else %}
 <div class="card table-scroll"><table>
   <thead><tr><th>Warning sign</th><th>Why it matters</th><th class="num">Points</th></tr></thead>

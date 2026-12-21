@@ -114,8 +114,38 @@ class MassiveData:
                     source=(r.get("publisher") or {}).get("name", "News"),
                     url=r.get("article_url", ""),
                 ))
-        except httpx.HTTPError:
-            pass
+        except httpx.HTTPError as exc:
+            items.append(NewsItem(ticker=ticker, published=end, title=f"Massive news failed: {exc}"[:200],
+                                  source="Massive", kind="error"))
         if self.edgar:
             items.extend(self.edgar.filings(ticker, start, end))
         return items
+
+    def reverse_splits(self, start: date, end: date) -> dict[str, date]:
+        """Latest reverse split per ticker with an execution date in [start, end].
+        One call covers the whole market (Stocks Basic keeps two years of splits)."""
+        out: dict[str, date] = {}
+        data = self._get("/stocks/v1/splits", {
+            "adjustment_type": "reverse_split",
+            "execution_date.gte": start.isoformat(),
+            "execution_date.lte": end.isoformat(),
+            "limit": 5000,
+        })
+        pages = 0
+        while True:
+            for r in data.get("results") or []:
+                try:
+                    d = date.fromisoformat(r["execution_date"])
+                    t = r["ticker"].upper()
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if t not in out or d > out[t]:
+                    out[t] = d
+            nxt = data.get("next_url")
+            pages += 1
+            if not nxt or pages >= 10:
+                return out
+            data = self._get(nxt)
+
+    def share_sales(self, ticker: str, start: date, end: date) -> list[NewsItem]:
+        return self.edgar.share_sales(ticker, start, end) if self.edgar else []
