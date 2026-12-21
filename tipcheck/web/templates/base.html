@@ -52,6 +52,6 @@ if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").c
 <script src="/static/check.js"></script>
 {% block scripts %}{% endblock %}
 {% if static_site %}<!-- Cloudflare Web Analytics: cookie-free visit counts -->
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e687e61f44874f2abcef78c1a90d2a6d"}'></script>{% endif %}
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "9e1fc75509244e85b5e4febd461e8cfc"}'></script>{% endif %}
 </body>
 </html>
