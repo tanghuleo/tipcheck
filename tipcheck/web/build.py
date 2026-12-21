@@ -153,7 +153,8 @@ def _build(out, live_news, settings, web, db, store, all_cards, get_market_data,
                       ("/about", "about.html"), ("/offline", "offline.html"),
                       ("/manifest.webmanifest", "manifest.webmanifest"), ("/sw.js", "sw.js"),
                       ("/robots.txt", "robots.txt"), ("/sitemap.xml", "sitemap.xml"),
-                      ("/favicon.ico", "favicon.ico")]:
+                      ("/favicon.ico", "favicon.ico"), ("/favicon.svg", "favicon.svg"),
+                      ("/apple-touch-icon.png", "apple-touch-icon.png")]:
         page(url, dest)
     for p in range(2, max(1, -(-n_flags // 50)) + 1):
         page(f"/flagged?page={p}", f"flagged/{p}.html")

@@ -676,19 +676,38 @@ def manifest():
     }, media_type="application/manifest+json")
 
 
+BRAND = HERE / "static" / "brand"   # Money Sense Lab icon kit for TipChecker
+BRAND_FILES = {"favicon.svg": "image/svg+xml", "favicon.ico": "image/x-icon", "apple-touch-icon.png": "image/png"}
+
+
+def _brand(name: str, media_type: str) -> Response:
+    return Response((BRAND / name).read_bytes(), media_type=media_type,
+                    headers={"Cache-Control": "public, max-age=604800"})
+
+
 @app.get("/icons/{name}.png")
 def icon(name: str):
-    sizes = {"192": (192, False), "512": (512, False), "maskable-512": (512, True), "apple-180": (180, False)}
-    if name not in sizes:
+    # The kit's icons are full-bleed squares, so the 512 one doubles as the maskable icon.
+    files = {"192": "icon-192.png", "512": "icon-512.png", "maskable-512": "icon-512.png",
+             "apple-180": "apple-touch-icon.png"}
+    if name not in files:
         raise HTTPException(404)
-    size, mask = sizes[name]
-    return Response(cached(f"icon{name}", 86400, lambda: cards.app_icon(size, mask)), media_type="image/png",
-                    headers={"Cache-Control": "public, max-age=604800"})
+    return _brand(files[name], "image/png")
+
+
+@app.get("/favicon.svg")
+def favicon_svg():
+    return _brand("favicon.svg", BRAND_FILES["favicon.svg"])
 
 
 @app.get("/favicon.ico")
 def favicon():
-    return icon("192")
+    return _brand("favicon.ico", BRAND_FILES["favicon.ico"])
+
+
+@app.get("/apple-touch-icon.png")
+def apple_touch_icon():
+    return _brand("apple-touch-icon.png", BRAND_FILES["apple-touch-icon.png"])
 
 
 @app.get("/sw.js")
