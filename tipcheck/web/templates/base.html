@@ -9,8 +9,9 @@
 <link rel="stylesheet" href="/static/site.css">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="icon" href="/icons/192.png">
-<link rel="apple-touch-icon" href="/icons/apple-180.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta property="og:site_name" content="{{ settings.site_name }}">
 <meta property="og:title" content="{{ self.title() }}">
@@ -42,6 +43,7 @@
     <a href="/about">About</a>
     <a href="https://www.sec.gov/tcr" rel="noopener">SEC tip form</a>
   </div>
+  <div class="wrap msl">Part of <a href="https://moneysenselab.com">Money Sense Lab</a> · <a href="https://moneylab.moneysenselab.com">Money Lab</a> · <a href="https://next.moneysenselab.com">What Happened Next?</a> · <a href="https://truetake.moneysenselab.com">TrueTake</a></div>
 </footer>
 <script>
 window.TC_STATIC = {{ 'true' if static_site else 'false' }};
