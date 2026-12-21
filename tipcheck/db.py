@@ -43,6 +43,7 @@ tickers = Table(
     Column("shares_outstanding", Float),
     Column("cik", String(12)),
     Column("exchange", String(40)),
+    Column("security_type", String(16)),
     Column("updated_at", DateTime(timezone=True)),
 )
 
@@ -240,6 +241,16 @@ def _setup(engine: Engine) -> None:
             cur.execute("PRAGMA foreign_keys=ON")
             cur.close()
     metadata.create_all(engine)
+    _add_missing_columns(engine)
+
+
+def _add_missing_columns(engine: Engine) -> None:
+    """Add columns introduced after a database was first created (create_all skips them)."""
+    from sqlalchemy import inspect, text
+    have = {c["name"] for c in inspect(engine).get_columns("tickers")}
+    if "security_type" not in have:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE tickers ADD COLUMN security_type VARCHAR(16)"))
 
 
 def today() -> date:

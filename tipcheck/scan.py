@@ -79,7 +79,8 @@ def build_context(conn: Connection, md: MarketData, ticker: str, day: date,
         info = info_on(ticker, day)
     else:
         info = store.cached_info(conn, ticker)
-        if refresh_info and not store.info_is_fresh(conn, ticker):
+        stale = not store.info_is_fresh(conn, ticker) or (info is not None and info.security_type is None)
+        if refresh_info and stale:
             fresh = md.ticker_info(ticker)
             if fresh:
                 store.save_info(conn, fresh)
@@ -90,6 +91,8 @@ def build_context(conn: Connection, md: MarketData, ticker: str, day: date,
         market_cap=info.market_cap if info else None,
         shares_outstanding=info.shares_outstanding if info else None,
         otc=hist[-1].otc, news=news,
+        name=info.name if info else None,
+        security_type=info.security_type if info else None,
     )
 
 

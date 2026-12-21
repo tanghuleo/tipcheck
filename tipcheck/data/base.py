@@ -27,6 +27,8 @@ class TickerInfo:
     shares_outstanding: float | None = None
     cik: str | None = None
     exchange: str | None = None
+    # Massive's security type: CS (common stock), WARRANT, RIGHT, UNIT, PFD, ETF, ...
+    security_type: str | None = None
 
 
 @dataclass(frozen=True)

@@ -65,7 +65,8 @@ def cached_info(conn: Connection, ticker: str) -> TickerInfo | None:
     r = conn.execute(select(db.tickers).where(db.tickers.c.ticker == ticker)).first()
     if not r:
         return None
-    return TickerInfo(r.ticker, r.name, r.market_cap, r.shares_outstanding, r.cik, r.exchange)
+    return TickerInfo(r.ticker, r.name, r.market_cap, r.shares_outstanding, r.cik, r.exchange,
+                      r.security_type)
 
 
 def info_is_fresh(conn: Connection, ticker: str, max_age_days: int = 7) -> bool:
@@ -82,6 +83,7 @@ def save_info(conn: Connection, info: TickerInfo) -> None:
     conn.execute(db.tickers.insert().values(
         ticker=info.ticker, name=info.name, market_cap=info.market_cap,
         shares_outstanding=info.shares_outstanding, cik=info.cik, exchange=info.exchange,
+        security_type=info.security_type,
         updated_at=datetime.now(timezone.utc),
     ))
 

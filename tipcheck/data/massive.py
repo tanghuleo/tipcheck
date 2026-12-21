@@ -92,6 +92,7 @@ class MassiveData:
             or r.get("weighted_shares_outstanding"),
             cik=r.get("cik"),
             exchange=r.get("primary_exchange"),
+            security_type=r.get("type"),
         )
 
     def news(self, ticker: str, start: date, end: date) -> list[NewsItem]:

@@ -37,6 +37,7 @@
   </tbody>
 </table></div>
 <p>Converting the raw total: 20 points (the scanner's original "watch" level) becomes {{ WARN_THRESHOLD }}, 45 (its "pump" level) becomes {{ FLAG_THRESHOLD }}, 70 becomes 80, and 120 or more becomes 100. The fixes: volume is now compared with the 30 days before the spike rather than a year that included the spike; the "dormant" test was rewritten because the original could almost never fire; and news keywords must start a word, so "dealer" no longer counts as a deal. Signals that needed intraday or after-hours data were dropped, since that data isn't available for every stock.</p>
+<p>Version 1.1 adds three gates after the first live scan flagged 28 stocks in one night: only common stock is scored (no warrants, rights, units or funds), a flag needs trading at least 5 times the 30-day average, and a company worth more than $300 million can show warning signs but is never flagged.</p>
 {% else %}
 <div class="card table-scroll"><table>
   <thead><tr><th>Warning sign</th><th>Why it matters</th><th class="num">Points</th></tr></thead>

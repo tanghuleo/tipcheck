@@ -27,6 +27,8 @@ class StockContext:
     shares_outstanding: float | None = None
     otc: bool = False
     news: list[NewsItem] = field(default_factory=list)
+    name: str | None = None
+    security_type: str | None = None  # CS, WARRANT, RIGHT, UNIT, PFD, ETF ... when known
 
     @property
     def today(self) -> Bar:

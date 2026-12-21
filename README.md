@@ -24,7 +24,7 @@ Run the tests with `python -m pytest`.
 | Part | Where | What it does |
 | --- | --- | --- |
 | Daily scan | `tipcheck/scan.py` | Downloads every U.S. stock's daily bar in one API call, screens for big jumps on heavy volume (`SCREEN`, frozen), scores every candidate, saves flagged and unflagged alike |
-| Detector | `tipcheck/detector/` | `core.py` is the scanner's scoring rules from `pd_scanner.py`, ported and used by default (`tc-1.0`). `reference.py` is a simpler rule set kept for comparison |
+| Detector | `tipcheck/detector/` | `core.py` is the scanner's scoring rules from `pd_scanner.py`, ported and used by default (`tc-1.1`; see the docstring for what changed from 1.0). `reference.py` is a simpler rule set kept for comparison |
 | Ledger | `tipcheck/ledger.py` | Writes each day's scores to a JSON file, records its SHA-256, commits and pushes to a public git repository. Refuses to rewrite a past day |
 | Outcomes | `tipcheck/outcomes.py` | Records each score's return, worst drop and days to peak after 5, 10 and 30 trading days |
 | Scoreboard stats | `tipcheck/stats.py` | Flagged vs. control group, bootstrap confidence interval, matched pairs, results by score band, SEC suspension matches, crowd-tip outcomes |

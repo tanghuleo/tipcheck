@@ -1,4 +1,4 @@
-"""the scanner's detector, version tc-1.0.
+"""the scanner's detector, version tc-1.1.
 
 This is the scoring core of the scanner's scanner (`pd_scanner.py`, function `analyze_signals`),
 moved into the site so the public record runs on his rules. The weights, cut-offs and
@@ -42,6 +42,21 @@ Fixed
   * Keyword matching. "ipo" matched "tipoff" and "deal" matched "dealer". Keywords now
     have to start a word.
 
+Changed in tc-1.1 (December 21, 2026, after the first live scan)
+  The first live night (December 18) flagged 28 of 17,091 stocks, far more than real
+  pump-and-dump activity. Reading the 28 showed three kinds of false alarm, so 1.1 adds
+  three gates. the scanner's points are unchanged; the gates only decide whether a score may
+  cross the flag line.
+  * Common stock only. Warrants, rights, units, preferred shares and funds swing hard by
+    design and are not what promoters push. They score 0. The type comes from Massive;
+    if it is missing, Nasdaq's fifth-letter code (W, R, U) is used.
+  * No volume surge, no flag. A pump needs a crowd of new buyers, so a flag needs
+    trading at least 5 times the 30-day average. Without it the score stops just under
+    the flag line. (13 of the 28 had no surge: steady climbs that only added up small signs.)
+  * Small companies only. Pumps target tiny companies that are cheap to move. A stock
+    worth more than $300 million can show warning signs but is not flagged.
+  The 1.0 record (one day) stays in the ledger under its own version.
+
 Scores. the scanner's raw points can reach about 215. The site shows 0 to 100 with a warning at
 35 and a flag at 60, so the raw score is mapped piece by piece so that his levels land on
 the site's: WATCH 20 -> 35, PUMP 45 -> 60, DUMP NOW 70 -> 80, and 120 or more -> 100.
@@ -75,6 +90,12 @@ W = {
 CATALYST_PENALTY = 30
 LEVELS = {"DUMP NOW": 70, "PUMP": 45, "WATCH": 20}
 
+# tc-1.1 gates (see the docstring)
+COMMON_TYPES = {"CS", "ADRC", "OS", "NYRS", "GDR"}  # common shares, incl. ADRs and foreign ordinary
+FLAG_MIN_REL_VOLUME = 5.0
+FLAG_MAX_MARKET_CAP = 300_000_000
+_NASDAQ_DERIVATIVE = re.compile(r"^[A-Z]{4}[WRU]$|^[A-Z]{1,4}(?:\.?WS|\.W|\.U|\.R)$")
+
 # the scanner's CATALYST_KW, matched at the start of a word.
 CATALYST_KW = (
     "earnings", "revenue", "acqui", "merger", "buyout", "takeover",
@@ -106,14 +127,30 @@ def raw_level(raw: int) -> str:
     return "below WATCH"
 
 
+def is_common_stock(ticker: str, security_type: str | None) -> bool:
+    if security_type:
+        return security_type.upper() in COMMON_TYPES
+    return not _NASDAQ_DERIVATIVE.match(ticker)
+
+
 def _pct(a: float, b: float) -> float:
     return (a / b - 1.0) if b else 0.0
 
 
 class CoreDetector:
-    version = "tc-1.0"
+    version = "tc-1.1"
 
     def score(self, ctx: StockContext) -> Verdict:
+        if not is_common_stock(ctx.ticker, ctx.security_type):
+            kind = (ctx.security_type or "warrant, right or unit").lower()
+            return Verdict(
+                ticker=ctx.ticker, day=ctx.day, score=0,
+                signals=[Signal("not_common", "Not a common stock", False, 0,
+                                f"skipped: {kind}; only common shares are scored")],
+                news_explains=False, explaining_news=[], version=self.version,
+                pct_change=_pct(ctx.bars[-1].close, ctx.bars[-2].close) if len(ctx.bars) > 1 else 0.0,
+                rel_volume=0.0,
+            )
         bars = ctx.bars
         today = bars[-1]
         prev = bars[:-1]
@@ -211,6 +248,18 @@ class CoreDetector:
             # A -30 alone still let big news days through, so real news caps the score
             # just under the flag line. The stock can still show "Some warning signs".
             score = min(score, FLAG_THRESHOLD - 1)
+
+        # tc-1.1 gates: a flag needs a volume surge and a small company.
+        if score >= FLAG_THRESHOLD:
+            held = []
+            if rel_vol < FLAG_MIN_REL_VOLUME:
+                held.append(f"volume {rel_vol:.1f}x is under the {FLAG_MIN_REL_VOLUME:.0f}x a flag needs")
+            if ctx.market_cap and ctx.market_cap > FLAG_MAX_MARKET_CAP:
+                held.append(f"company worth about ${ctx.market_cap / 1e6:,.0f} million, over the "
+                            f"${FLAG_MAX_MARKET_CAP / 1e6:,.0f} million limit")
+            if held:
+                score = FLAG_THRESHOLD - 1
+                sig.append(Signal("gate", "Held below the flag line", False, 0, "; ".join(held)))
         sig.append(Signal("raw_points", "Raw score", False, 0, f"{raw} points ({raw_level(raw)})"))
         return Verdict(
             ticker=ctx.ticker, day=ctx.day, score=score, signals=sig,

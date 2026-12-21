@@ -40,6 +40,38 @@ def test_core_real_news_never_flags():
     assert not newsy.flagged and newsy.news_explains
 
 
+def _ctx(ticker, closes, vols, cap=20e6, shares=4e6, **kw):
+    from datetime import timedelta
+    from tipcheck.data.base import Bar
+    from tipcheck.detector.base import StockContext
+    d0 = date(2026, 1, 2)
+    bars = [Bar(ticker, d0 + timedelta(days=i), c, c * 1.02, c * 0.98, c, v)
+            for i, (c, v) in enumerate(zip(closes, vols))]
+    return StockContext(ticker, bars[-1].date, bars, cap, shares, **kw)
+
+
+def test_core_skips_warrants_and_funds():
+    closes, vols = [2.0] * 40 + [5.0], [10_000] * 40 + [900_000]
+    assert CoreDetector().score(_ctx("ABCDW", closes, vols)).score == 0
+    assert CoreDetector().score(_ctx("X1AB", closes, vols, security_type="ETF")).score == 0
+    assert CoreDetector().score(_ctx("X1AB", closes, vols, security_type="CS")).flagged
+
+
+def test_core_needs_volume_surge_to_flag():
+    # A steady climb with only a little extra volume adds up small signs but is not a pump.
+    closes = [2.0] * 35 + [2.1, 2.3, 2.6, 2.9, 3.2, 3.5]
+    vols = [100_000] * 35 + [100_000, 110_000, 200_000, 250_000, 300_000, 320_000]
+    v = CoreDetector().score(_ctx("X1AB", closes, vols))
+    assert v.rel_volume < 5 and not v.flagged
+    assert any(s.key == "gate" for s in v.signals)
+
+
+def test_core_large_companies_are_not_flagged():
+    closes, vols = [2.0] * 40 + [5.0], [10_000] * 40 + [900_000]
+    v = CoreDetector().score(_ctx("X1AB", closes, vols, cap=2e9, shares=4e8))
+    assert v.score == 59 and not v.flagged
+
+
 def test_sample_tickers_are_never_real_format():
     m = SampleMarket(days=80, n_stocks=50, seed=2)
     assert all(any(ch.isdigit() for ch in s.ticker) for s in m.stocks)
