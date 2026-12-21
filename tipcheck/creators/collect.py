@@ -68,6 +68,10 @@ def parse_feed(xml_text: str) -> list[dict]:
     return [i for i in items if i["url"]]
 
 
+# Feeds that mix one creator's items with other stories: keep only titles with this word.
+TITLE_FILTERS = {"https://www.cnbc.com/id/15839215/device/rss/rss.html": "cramer"}
+
+
 def collect_all(conn: Connection, client: httpx.Client | None = None) -> int:
     client = client or httpx.Client(timeout=30, follow_redirects=True,
                                     headers={"User-Agent": "tipcheck-collector/0.1"})
@@ -82,7 +86,10 @@ def collect_all(conn: Connection, client: httpx.Client | None = None) -> int:
         except (httpx.HTTPError, ET.ParseError) as exc:
             print(f"skip {src.url}: {exc}")
             continue
+        must = TITLE_FILTERS.get(src.url)
         for it in items:
+            if must and must not in it["title"].lower():
+                continue
             if conn.execute(select(db.creator_items.c.id).where(db.creator_items.c.url == it["url"])).first():
                 continue
             conn.execute(db.creator_items.insert().values(

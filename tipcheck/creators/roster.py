@@ -46,21 +46,65 @@ ROSTER: list[dict] = [
     {"slug": "insider-financial", "name": "Insider Financial Talks Small Caps", "platform": "Podcast",
      "url": "https://podcasts.apple.com/podcast/id1586686350",
      "sources": [("rss", "https://anchor.fm/s/6b790b10/podcast/rss")]},
-    # Communities
+    # Popular creators, approved December 21, 2026. Small-cap day traders first: they trade
+    # the same fast-moving stocks that pumps use.
+    {"slug": "ross-cameron", "name": "Ross Cameron (Warrior Trading)", "platform": "YouTube",
+     "url": "https://www.youtube.com/@DaytradeWarrior", "followers": 2_100_000,
+     "sources": [("youtube", "https://www.youtube.com/feeds/videos.xml?channel_id=UCBayuhgYpKNbhJxfExYkPfA")]},
+    {"slug": "patrick-wieland", "name": "Patrick Wieland", "platform": "YouTube",
+     "url": "https://www.youtube.com/@PatrickWieland", "followers": 1_200_000,
+     "sources": [("youtube", "https://www.youtube.com/feeds/videos.xml?channel_id=UCTovmBbgOEgi4iXqSH3IxjQ")]},
+    {"slug": "ricky-gutierrez", "name": "Ricky Gutierrez", "platform": "YouTube",
+     "url": "https://www.youtube.com/@RickyGutierrezz", "followers": 1_200_000,
+     "sources": [("youtube", "https://www.youtube.com/feeds/videos.xml?channel_id=UCtlAFoYl2aWb6pMiHCctQHA")]},
+    {"slug": "meet-kevin", "name": "Meet Kevin", "platform": "YouTube",
+     "url": "https://www.youtube.com/@MeetKevin", "followers": 2_070_000,
+     "sources": [("youtube", "https://www.youtube.com/feeds/videos.xml?channel_id=UCUvvj5lwue7PspotMDjk5UA")]},
+    {"slug": "financial-education", "name": "Financial Education", "platform": "YouTube",
+     "url": "https://www.youtube.com/@FinancialEducation", "followers": 938_000,
+     "sources": [("youtube", "https://www.youtube.com/feeds/videos.xml?channel_id=UCnMn36GT_H0X-w5_ckLtlgQ")]},
+    {"slug": "goat-academy", "name": "Felix & Friends (GOAT Academy)", "platform": "YouTube",
+     "url": "https://www.youtube.com/@GoatAcademy", "followers": 660_000,
+     "sources": [("youtube", "https://www.youtube.com/feeds/videos.xml?channel_id=UC4Cx6nXgjncyrZ1ct3cB5Mg")]},
+    {"slug": "invest-with-henry", "name": "Invest with Henry", "platform": "YouTube",
+     "url": "https://www.youtube.com/@InvestwithHenry", "followers": 479_000,
+     "sources": [("youtube", "https://www.youtube.com/feeds/videos.xml?channel_id=UC2Zg12phLyX1KTnH6D47d9g")]},
+    {"slug": "business-with-brian", "name": "BWB - Business With Brian", "platform": "YouTube",
+     "url": "https://www.youtube.com/@BusinessWithBrian", "followers": 400_000,
+     "sources": [("youtube", "https://www.youtube.com/feeds/videos.xml?channel_id=UCyqlbzLoYtpqDXwRI9Yh5LA")]},
+    {"slug": "daniel-pronk", "name": "Daniel Pronk", "platform": "YouTube",
+     "url": "https://www.youtube.com/@DanielPronk", "followers": 270_000,
+     "sources": [("youtube", "https://www.youtube.com/feeds/videos.xml?channel_id=UCL-F-8nxFtFZ4M3RWkGn6Qw")]},
+    {"slug": "jim-cramer", "name": "Jim Cramer (CNBC Mad Money)", "platform": "TV",
+     "url": "https://www.cnbc.com/mad-money/",
+     "sources": [("rss", "https://www.cnbc.com/id/15839215/device/rss/rss.html")]},
+    # Communities. Reddit ended RSS feeds on November 13, 2026 and closes its public API by
+    # March 2027, so these have no readable source for now.
     {"slug": "r-pennystocks", "name": "r/pennystocks", "platform": "community",
      "url": "https://www.reddit.com/r/pennystocks/", "followers": 2_300_000,
-     "sources": [("reddit", "https://www.reddit.com/r/pennystocks/new/.rss")]},
+     "sources": []},
     {"slug": "r-robinhoodpennystocks", "name": "r/RobinHoodPennyStocks", "platform": "community",
      "url": "https://www.reddit.com/r/RobinHoodPennyStocks/", "followers": 627_000,
-     "sources": [("reddit", "https://www.reddit.com/r/RobinHoodPennyStocks/new/.rss")]},
+     "sources": []},
     {"slug": "r-smallstreetbets", "name": "r/smallstreetbets", "platform": "community",
      "url": "https://www.reddit.com/r/smallstreetbets/", "followers": 543_000,
-     "sources": [("reddit", "https://www.reddit.com/r/smallstreetbets/new/.rss")]},
+     "sources": []},
 ]
 
 
+# Sources that stopped working for good; seeding removes them so they aren't retried nightly.
+RETIRED_SOURCES = {
+    "https://www.timothysykes.com/feed/",  # no such feed
+    "https://www.reddit.com/r/pennystocks/new/.rss",  # Reddit ended RSS on Nov 13, 2026
+    "https://www.reddit.com/r/RobinHoodPennyStocks/new/.rss",
+    "https://www.reddit.com/r/smallstreetbets/new/.rss",
+}
+
+
 def seed_roster(conn: Connection, roster: list[dict] | None = None) -> int:
-    """Add any creator or source in the roster that isn't in the database yet. Never deletes."""
+    """Add any creator or source in the roster that isn't in the database yet, and drop
+    retired sources. Creators and their collected items are never deleted."""
+    conn.execute(db.creator_sources.delete().where(db.creator_sources.c.url.in_(RETIRED_SOURCES)))
     added = 0
     for c in roster or ROSTER:
         cid = conn.execute(select(db.creators.c.id).where(db.creators.c.slug == c["slug"])).scalar()
