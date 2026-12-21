@@ -328,7 +328,10 @@ def control_sample(conn: Connection, md, detector: Detector, n: int, exclude: se
 
 
 def summarize(cases: list[dict], control: dict | None) -> dict:
-    scored = [c for c in cases if c.get("status") != "no prices" and not c.get("data_limited")
+    # A case is left out only when it has no prices or its prices start too close to the run-up
+    # to test. Cases whose two years of prices merely start early are kept: a warning or a miss
+    # on them still used real, point-in-time data.
+    scored = [c for c in cases if c.get("status") != "no prices"
               and not str(c.get("status", "")).startswith("not testable")]
     warned = [c for c in scored if c.get("first_warning")]
     flagged = [c for c in scored if c.get("first_flag")]
