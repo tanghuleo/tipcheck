@@ -1,0 +1,60 @@
+name: Historical study
+
+# Replays the frozen detector, day by day, on stocks that the SEC or the Justice Department
+# named as pump-and-dumps, plus a random sample of ordinary spikes for false alarms.
+# Run by hand from the Actions tab. The report and the raw results are saved with the run
+# and printed in its log.
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: "Only these tickers, comma-separated. Leave blank for every case."
+        required: false
+      control:
+        description: "How many ordinary spikes to sample for false alarms (0 to skip)."
+        required: false
+        default: "120"
+
+permissions:
+  contents: read
+
+concurrency: study
+
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      DATA_SOURCE: massive
+      MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+      DATABASE_URL: sqlite:///data/tipcheck.db
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # The nightly scan's price database, for the sample of ordinary spikes. Read only.
+      - name: Restore the scan database
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+          restore-keys: prices-
+
+      - name: Run the study
+        run: python -m tipcheck study --out study --cases "${{ inputs.cases }}" --control "${{ inputs.control || '120' }}"
+
+      - name: Show the full results
+        run: cat study/results.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: study
+          path: study
