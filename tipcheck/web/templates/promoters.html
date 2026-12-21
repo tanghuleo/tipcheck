@@ -3,7 +3,7 @@
 {% block description %}Dated stock calls from popular finance creators, how they turned out against the market, and how often the stocks showed pump-like patterns.{% endblock %}
 {% block main %}
 <h1>Promoters</h1>
-<p class="sub">Stock calls from big finance creators, scored against the market.</p>
+<p class="sub">Stock calls from finance creators and paid promoters, scored against the market. A creator appears after 10 reviewed calls.</p>
 <div class="card table-scroll"><table>
   <thead><tr>
     <th>Creator</th><th class="hide-sm">Platform</th><th class="num">Calls</th>
@@ -21,7 +21,7 @@
       <td class="num">{{ c.overlap_rate|pct(False) }}</td>
     </tr>
   {% else %}
-    <tr><td colspan="6" class="empty">No creators tracked yet.</td></tr>
+    <tr><td colspan="6" class="empty">No creator has 10 reviewed calls yet.</td></tr>
   {% endfor %}
   </tbody>
 </table></div>

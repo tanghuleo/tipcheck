@@ -19,7 +19,7 @@ from sqlalchemy import and_, func, select
 
 from .. import db, stats, store
 from ..config import settings
-from ..creators.score import all_cards, report_card
+from ..creators.score import all_cards, is_public, report_card
 from ..data.base import get_market_data
 from ..detector.base import FLAG_THRESHOLD, LEVEL_TEXT, WARN_THRESHOLD, level_for, load_detector
 from ..outcomes import outcomes_for
@@ -417,6 +417,8 @@ def promoter(request: Request, slug: str):
         if not cid:
             raise HTTPException(404)
         card_ = report_card(conn, cid)
+    if not card_ or not is_public(card_):
+        raise HTTPException(404)
     return render(request, "promoter.html", c=card_)
 
 
@@ -658,7 +660,7 @@ def robots():
 def sitemap():
     with db.get_engine().connect() as conn:
         tickers = [r[0] for r in conn.execute(select(db.scores.c.ticker).where(db.scores.c.flagged.is_(True)).distinct())]
-        slugs = [r[0] for r in conn.execute(select(db.creators.c.slug))]
+        slugs = [c.creator["slug"] for c in all_cards(conn)]
     urls = ["/", "/scoreboard", "/method", "/tip", "/promoters", "/flagged", "/about"]
     urls += [f"/stock/{t}" for t in sorted(tickers)] + [f"/promoter/{s}" for s in slugs]
     body = "".join(f"<url><loc>{settings.site_url}{u}</loc></url>" for u in urls)

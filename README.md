@@ -72,7 +72,9 @@ Any rule change needs a new version string (`tc-1.3`), which starts a new public
 
 ## Promoter tracker workflow
 
-1. Add a creator and their feeds to the `creators` and `creator_sources` tables. A YouTube channel feed is `https://www.youtube.com/feeds/videos.xml?channel_id=...`; a Reddit user's is `https://www.reddit.com/user/NAME/submitted.rss`; podcasts and newsletters publish RSS.
+The approved starter roster lives in `tipcheck/creators/roster.py`, and the tracker runs after every nightly scan (`TRACKER=off` turns it off; `python -m tipcheck track` runs it by hand). It also reads paid promoters' own compensation disclosures (`creators/disclosures.py`), turning each disclosed campaign into a pending call. Communities are collected but get no calls and no report card, and a creator's page goes public only after 10 reviewed calls.
+
+1. To add a creator, add them to `roster.py` (or to the `creators` and `creator_sources` tables). A YouTube channel feed is `https://www.youtube.com/feeds/videos.xml?channel_id=...`; a Reddit user's is `https://www.reddit.com/user/NAME/submitted.rss`; podcasts and newsletters publish RSS.
 2. `python -m tipcheck collect` pulls new items. For podcasts, `pip install openai-whisper` and run `python -m tipcheck.creators.transcribe`.
 3. `python -m tipcheck extract` sends each new item to Claude (`claude-opus-5-5`, structured JSON output). The request turns on the API's server-side fallback, so if a safety check declines one item the API retries it on a fallback model. Without Claude credentials it falls back to a cautious `$TICKER` pattern matcher. Credentials: `ant auth login` once, or set `ANTHROPIC_API_KEY`.
 4. Open `/admin/review?token=...` and approve or reject each call. Nothing is public until a person approves it.

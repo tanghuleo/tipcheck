@@ -98,6 +98,11 @@ def _have_claude() -> bool:
 
 def extract_pending(conn: Connection, limit: int = 50) -> int:
     use_claude = _have_claude()
+    # Communities are places, not people: their posts are kept but no calls are pulled out.
+    communities = select(db.creators.c.id).where(db.creators.c.platform == "community")
+    conn.execute(db.creator_items.update().where(
+        db.creator_items.c.extracted.is_not(True) & db.creator_items.c.creator_id.in_(communities)
+    ).values(extracted=True))
     items = conn.execute(select(db.creator_items).where(db.creator_items.c.extracted.is_not(True))
                          .order_by(db.creator_items.c.published.desc()).limit(limit)).all()
     added = 0

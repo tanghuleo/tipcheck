@@ -233,3 +233,64 @@ def test_suspension_parsing_and_matching():
     assert s["date"] == date(2026, 10, 14)
     assert match_tickers({"EXMP": "EXAMPLE HOLDINGS LTD", "OTHR": "Other Co"}, s["company"]) == "EXMP"
     assert match_tickers({"EXMP": "Example Systems"}, s["company"]) is None
+
+
+PSU_SAMPLE = (
+    "This is a paid advertisement. PSU Media LLC has been compensated three thousand dollars ($3,000 USD) "
+    "by Awareness Media Solutions, LLC for promotional media related to Quantum Cyber N.V. (NASDAQ: QUCY), "
+    "to run from 11-29-2026 through 11-30-2026. PSU Media LLC and Awareness Media Solutions, LLC are under "
+    "common ownership. The $3,000 received by PSU Media LLC is part of eighteen thousand dollars ($18,000 USD) "
+    "that Awareness Media Solutions, LLC received from Empire Market Ventures, LLC for the same QUCY campaign."
+)
+BIGTIME_SAMPLE = (
+    "Compensation Disclosure: The owner of this website has been compensated $1500.00 by TD Media LLC for a "
+    "3-day Awareness Campaign from 5/1/23-5/3/23 for Surge Battery Metals Inc. (OTC: NILIF). "
+    "BigTimePennyStocks.com received $33,500 for 28 days (08/07/23-09/03/23) of advertising, branding, "
+    "marketing, investor relations and social media services from Cambridge Consulting on EPAZ."
+)
+
+
+def test_disclosure_parsing():
+    from tipcheck.creators.disclosures import parse_disclosures
+    psu = parse_disclosures(PSU_SAMPLE)
+    assert [(c["ticker"], c["amount"], c["start"], c["end"]) for c in psu] == \
+        [("QUCY", 3000.0, date(2026, 11, 29), date(2026, 11, 30))]
+    assert psu[0]["payer"] == "Awareness Media Solutions, LLC"
+    bt = parse_disclosures(BIGTIME_SAMPLE)
+    assert [(c["ticker"], c["amount"], c["start"]) for c in bt] == \
+        [("NILIF", 1500.0, date(2023, 5, 1)), ("EPAZ", 33500.0, date(2023, 8, 7))]
+    assert parse_disclosures("We may be compensated for some links. $5 off today.") == []
+
+
+def test_tracker_roster_and_disclosures(tmp_path):
+    import httpx
+    from sqlalchemy import select
+    from tipcheck.creators.disclosures import collect_disclosures
+    from tipcheck.creators.extract import extract_pending
+    from tipcheck.creators.roster import ROSTER, seed_roster
+    eng = db.get_engine(f"sqlite:///{tmp_path / 't.db'}")
+    with eng.begin() as conn:
+        assert seed_roster(conn) == len(ROSTER)
+        assert seed_roster(conn) == 0  # idempotent
+        client = httpx.Client(transport=httpx.MockTransport(
+            lambda r: httpx.Response(200, text=f"<html><body><p>{PSU_SAMPLE}</p></body></html>")
+            if "pennystocksunited" in str(r.url) else httpx.Response(503)))
+        today = date(2026, 12, 21)
+        assert collect_disclosures(conn, client, today) == 1
+        assert collect_disclosures(conn, client, today) == 0  # same campaign isn't added twice
+        assert collect_disclosures(conn, client, date(2027, 12, 1)) == 0  # too old to score
+        call = conn.execute(select(db.calls)).one()
+        assert (call.ticker, call.status, call.extracted_by) == ("QUCY", "pending", "disclosure")
+        # Community posts are kept but never turned into calls.
+        cid = conn.execute(select(db.creators.c.id).where(db.creators.c.slug == "r-pennystocks")).scalar()
+        conn.execute(db.creator_items.insert().values(
+            creator_id=cid, url="https://reddit.example/1", title="$ABCD to the moon, buying more",
+            published=date(2026, 12, 18), text=""))
+        assert extract_pending(conn) == 0
+
+
+def test_promoter_cards_need_ten_calls():
+    from tipcheck.creators.score import ReportCard, is_public
+    assert not is_public(ReportCard({"platform": "Podcast"}, [object()] * 9))
+    assert is_public(ReportCard({"platform": "Podcast"}, [object()] * 10))
+    assert not is_public(ReportCard({"platform": "community"}, [object()] * 50))

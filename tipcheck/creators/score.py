@@ -111,6 +111,16 @@ def report_card(conn: Connection, creator_id: int) -> ReportCard | None:
     return ReportCard(dict(cr._mapping), [score_call(conn, r, days, bench) for r in rows])
 
 
-def all_cards(conn: Connection) -> list[ReportCard]:
+# A report card is public only after this many reviewed calls, so one lucky or unlucky call
+# doesn't define anyone. Communities never get one.
+MIN_PUBLIC_CALLS = 10
+
+
+def is_public(card: "ReportCard") -> bool:
+    return card.creator.get("platform") != "community" and card.n >= MIN_PUBLIC_CALLS
+
+
+def all_cards(conn: Connection, public_only: bool = True) -> list[ReportCard]:
     ids = [r.id for r in conn.execute(select(db.creators.c.id))]
-    return [c for c in (report_card(conn, i) for i in ids) if c]
+    cards = [c for c in (report_card(conn, i) for i in ids) if c]
+    return [c for c in cards if is_public(c)] if public_only else cards

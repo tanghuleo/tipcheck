@@ -7,6 +7,8 @@
   sec-import                    import SEC trading suspensions and Fair Fund notices
   collect                       pull new posts and episodes from tracked creators
   extract                       pull stock calls out of new creator items into the review queue
+  track                         seed the creator roster, collect feeds and paid-promotion disclosures,
+                                extract calls (also runs after every scan unless TRACKER=off)
   verify-ledger                 check every ledger file against its fingerprint
   check-detector                sanity-check the configured detector on the sample market
   demo                          build a demo database from the fictional sample market
@@ -15,6 +17,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from datetime import date, timedelta
 
@@ -39,6 +42,10 @@ def cmd_scan(args) -> None:
     with db.get_engine().begin() as conn:
         res = run_scan(conn, md, det, day, mode="live")
         n = outcomes.update_outcomes(conn)
+    if os.environ.get("TRACKER", "on") != "off":
+        from .creators.run import run_tracker
+        with db.get_engine().begin() as conn:
+            print("promoter tracker:", run_tracker(conn))
     if res.skipped and not res.verdicts:
         print(f"{day}: no scan (market closed or already scanned)")
         return
@@ -106,6 +113,12 @@ def cmd_collect(args) -> None:
         print(f"{collect_all(conn)} new items")
 
 
+def cmd_track(args) -> None:
+    from .creators.run import run_tracker
+    with db.get_engine().begin() as conn:
+        print(run_tracker(conn))
+
+
 def cmd_extract(args) -> None:
     from .creators.extract import extract_pending
     with db.get_engine().begin() as conn:
@@ -147,6 +160,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("outcomes").set_defaults(fn=cmd_outcomes)
     sub.add_parser("sec-import").set_defaults(fn=cmd_sec_import)
     sub.add_parser("collect").set_defaults(fn=cmd_collect)
+    sub.add_parser("track").set_defaults(fn=cmd_track)
     s = sub.add_parser("extract"); s.add_argument("--limit", type=int, default=50); s.set_defaults(fn=cmd_extract)
     sub.add_parser("verify-ledger").set_defaults(fn=cmd_verify)
     sub.add_parser("check-detector").set_defaults(fn=cmd_check_detector)
