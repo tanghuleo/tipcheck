@@ -128,6 +128,45 @@ def test_core_holds_flag_when_news_source_fails():
     assert not v.flagged and not v.news_checked
 
 
+def test_core_ignores_vote_results():
+    closes, vols = [2.0] * 40 + [5.0], [10_000] * 40 + [900_000]
+    ctx = _ctx("X1AB", closes, vols)
+    ctx.news = [_news("X1AB", ctx.day, "X1AB Announces Voting Results of its 2026 Annual General Meeting")]
+    v = CoreDetector().score(ctx)
+    assert v.flagged and not v.news_explains and v.news_seen and not v.news_seen[0]["counts"]
+
+
+def test_core_repeat_spike_after_pump_is_not_a_bounce():
+    # Like WFF: quiet, spiked, sold off, spiked again. Still far above a month ago.
+    closes = [0.25] * 30 + [0.25, 0.8, 0.6, 0.5, 0.45, 0.4, 0.35, 0.3, 0.3, 0.3, 0.6]
+    vols = [50_000] * 40 + [2_000_000]
+    v = CoreDetector().score(_ctx("X1AB", closes, vols))
+    assert v.flagged and not any("bounce" in s.detail for s in v.signals if s.key == "gate")
+
+
+def test_core_optional_source_failure_does_not_hold():
+    closes, vols = [2.0] * 40 + [5.0], [10_000] * 40 + [900_000]
+    ctx = _ctx("X1AB", closes, vols)
+    ctx.news = [_news("X1AB", ctx.day, "Yahoo headlines failed", kind="error", tags=["optional"])]
+    v = CoreDetector().score(ctx)
+    assert v.flagged and not v.news_checked
+
+
+def test_yahoo_feed_parsing():
+    import httpx
+    from tipcheck.data.yahoo import YahooHeadlines
+    rss = b"""<?xml version="1.0"?><rss version="2.0"><channel>
+      <item><title>X1AB Reports Half-Year Financial Results</title><pubDate>Fri, 18 Dec 2026 11:00:00 +0000</pubDate><link>https://example.com/a</link></item>
+      <item><title>Old story</title><pubDate>Fri, 10 Jul 2026 10:00:00 +0000</pubDate></item>
+    </channel></rss>"""
+    y = YahooHeadlines(httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, content=rss))))
+    items = y.news("X1AB", date(2026, 12, 11), date(2026, 12, 18))
+    assert [n.title for n in items] == ["X1AB Reports Half-Year Financial Results"]
+    bad = YahooHeadlines(httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(429))))
+    err = bad.news("X1AB", date(2026, 12, 11), date(2026, 12, 18))
+    assert err[0].kind == "error" and "optional" in err[0].tags
+
+
 def test_sample_tickers_are_never_real_format():
     m = SampleMarket(days=80, n_stocks=50, seed=2)
     assert all(any(ch.isdigit() for ch in s.ticker) for s in m.stocks)

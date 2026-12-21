@@ -24,7 +24,7 @@ Run the tests with `python -m pytest`.
 | Part | Where | What it does |
 | --- | --- | --- |
 | Daily scan | `tipcheck/scan.py` | Downloads every U.S. stock's daily bar in one API call, screens for big jumps on heavy volume (`SCREEN`, frozen), scores every candidate, saves flagged and unflagged alike |
-| Detector | `tipcheck/detector/` | `core.py` is the scanner's scoring rules from `pd_scanner.py`, ported and used by default (`tc-1.2`; see the docstring for what changed since 1.0). `reference.py` is a simpler rule set kept for comparison |
+| Detector | `tipcheck/detector/` | `core.py` is the scanner's scoring rules from `pd_scanner.py`, ported and used by default (`tc-1.3`; see the docstring for what changed since 1.0). `reference.py` is a simpler rule set kept for comparison |
 | Ledger | `tipcheck/ledger.py` | Writes each day's scores to a JSON file, records its SHA-256, commits and pushes to a public git repository. Refuses to rewrite a past day |
 | Outcomes | `tipcheck/outcomes.py` | Records each score's return, worst drop and days to peak after 5, 10 and 30 trading days |
 | Scoreboard stats | `tipcheck/stats.py` | Flagged vs. control group, bootstrap confidence interval, matched pairs, results by score band, SEC suspension matches, crowd-tip outcomes |
@@ -68,7 +68,7 @@ A `scan` refuses to run more than three days after the trading day. Older days g
 * Fixed: relative volume now uses the 30 days before the spike; the "dormant before the spike" check was rewritten because the original could almost never fire; catalyst keywords must start a word; real news caps the score below the flag line, which is what the scanner's own comment on the penalty says it was meant to do.
 * Scores: his raw points are mapped so his levels land on the site's: WATCH 20 becomes 35, PUMP 45 becomes 60, DUMP NOW 70 becomes 80.
 
-Any rule change needs a new version string (`tc-1.2`), which starts a new public record. Run `python -m tipcheck check-detector` after every change. To try another engine, set `DETECTOR=reference` or `DETECTOR=package.module:create_detector`.
+Any rule change needs a new version string (`tc-1.3`), which starts a new public record. Run `python -m tipcheck check-detector` after every change. To try another engine, set `DETECTOR=reference` or `DETECTOR=package.module:create_detector`.
 
 ## Promoter tracker workflow
 

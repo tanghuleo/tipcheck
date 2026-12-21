@@ -1,4 +1,4 @@
-"""the scanner's detector, version tc-1.2.
+"""the scanner's detector, version tc-1.3.
 
 This is the scoring core of the scanner's scanner (`pd_scanner.py`, function `analyze_signals`),
 moved into the site so the public record runs on his rules. The weights, cut-offs and
@@ -74,6 +74,17 @@ December 18 against FINRA's and the FBI's lists of pump-and-dump signs)
   * Every headline and filing the news check read is saved with the score, so a later
     review can see exactly why news did or didn't count.
 
+Changed in tc-1.3 (December 21, 2026, after rescanning December 18 with 1.2)
+  The saved headlines showed why 1.2 still flagged TKLF and FFBW: Massive's free news feed
+  had no headlines for them at all. And PZG was cleared for the wrong reason: "Voting
+  Results of its Annual General Meeting" matched "results". So:
+  * A second news source, Yahoo Finance's free headline feed, which had both missing
+    stories. If it fails, the failure is recorded but the flag is not held back.
+  * "Results" no longer counts in "voting results" or "results of the annual meeting".
+  * The bounce rule now needs the stock to be far below where it was a month ago too.
+    1.2 held back WFF, which had spiked on December 7, sold new shares into the spike and
+    fallen back: that is a repeat pump, not a rebound after a real collapse.
+
 Scores. the scanner's raw points can reach about 215. The site shows 0 to 100 with a warning at
 35 and a flag at 60, so the raw score is mapped piece by piece so that his levels land on
 the site's: WATCH 20 -> 35, PUMP 45 -> 60, DUMP NOW 70 -> 80, and 120 or more -> 100.
@@ -120,7 +131,8 @@ CATALYST_KW = (
     "dividend", "buyback", "offering", "ipo", "spinoff", "deal",
     "partnership", "beat", "raises", "raised",
     # tc-1.2: words the December 18 review found missing
-    "results", "permit", "definitive agreement", "tender offer",
+    r"(?<!voting )results(?! of (?:the |its )?(?:\d{4} )?annual)", "permit",
+    "definitive agreement", "tender offer",
 )
 CATALYST_RE = re.compile(r"\b(?:" + "|".join(CATALYST_KW) + ")", re.IGNORECASE)
 MATERIAL_8K_ITEMS = {"1.01", "2.01", "2.02", "5.01", "7.01", "8.01"}
@@ -134,6 +146,7 @@ REVERSE_SPLIT_DAYS = 365
 SHARE_SALE_DAYS = 120
 CRASH_LOOKBACK = 10   # trading days before today
 CRASH_DROP = 0.60     # fell this much from the high close in that window
+CRASH_MONTH = 20      # ... and from the close this many trading days before today
 
 # Raw points -> site score. the scanner's levels land on the site's thresholds.
 _MAP = [(0, 0), (20, 35), (45, 60), (70, 80), (120, 100)]
@@ -166,7 +179,7 @@ def _pct(a: float, b: float) -> float:
 
 
 class CoreDetector:
-    version = "tc-1.2"
+    version = "tc-1.3"
 
     def score(self, ctx: StockContext) -> Verdict:
         if not is_common_stock(ctx.ticker, ctx.security_type):
@@ -271,7 +284,8 @@ class CoreDetector:
 
         # News: anything in the last 7 days that explains the move?
         lo = ctx.day.toordinal() - NEWS_LOOKBACK_DAYS
-        failed = [n for n in ctx.news if n.kind == "error"]
+        errors = [n for n in ctx.news if n.kind == "error"]
+        failed = [n for n in errors if "optional" not in n.tags]  # a main source failed
         recent = [n for n in ctx.news
                   if n.kind != "error" and lo <= n.published.toordinal() <= ctx.day.toordinal()]
 
@@ -312,9 +326,10 @@ class CoreDetector:
                             f"${FLAG_MAX_MARKET_CAP / 1e6:,.0f} million limit")
             # tc-1.2: a jump right after a crash is a rebound, not a run-up
             window_c = closes[-1 - CRASH_LOOKBACK:-1]
-            if len(window_c) >= 2 and max(window_c) > 0:
+            if len(window_c) >= 2 and max(window_c) > 0 and len(closes) > CRASH_MONTH:
                 drop = 1 - window_c[-1] / max(window_c)
-                if drop >= CRASH_DROP:
+                month_drop = 1 - window_c[-1] / closes[-1 - CRASH_MONTH] if closes[-1 - CRASH_MONTH] else 0
+                if drop >= CRASH_DROP and month_drop >= CRASH_DROP:
                     held.append(f"fell {drop:.0%} in the {CRASH_LOOKBACK} trading days before, "
                                 "so this looks like a bounce after a crash")
             if failed and not explaining:
@@ -327,7 +342,7 @@ class CoreDetector:
             ticker=ctx.ticker, day=ctx.day, score=score, signals=sig,
             news_explains=bool(explaining), explaining_news=explaining[:5],
             version=self.version, pct_change=chg, rel_volume=rel_vol,
-            news_seen=news_seen, news_checked=not failed,
+            news_seen=news_seen, news_checked=not errors,
         )
 
 

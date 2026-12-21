@@ -17,6 +17,7 @@ import httpx
 from ..config import settings
 from .base import Bar, NewsItem, TickerInfo
 from .edgar import Edgar
+from .yahoo import YahooHeadlines
 
 
 class RateLimiter:
@@ -47,6 +48,7 @@ class MassiveData:
         )
         self.limiter = RateLimiter(settings.massive_calls_per_minute)
         self.edgar = Edgar() if settings.sec_user_agent else None
+        self.yahoo = YahooHeadlines()
 
     def _get(self, path: str, params: dict | None = None) -> dict:
         for attempt in range(4):
@@ -119,6 +121,10 @@ class MassiveData:
                                   source="Massive", kind="error"))
         if self.edgar:
             items.extend(self.edgar.filings(ticker, start, end))
+        if self.yahoo:
+            seen = {n.title.strip().lower() for n in items}
+            items.extend(n for n in self.yahoo.news(ticker, start, end)
+                         if n.title.strip().lower() not in seen)
         return items
 
     def reverse_splits(self, start: date, end: date) -> dict[str, date]:
