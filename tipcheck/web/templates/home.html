@@ -8,9 +8,18 @@
   {% with prefill='' %}{% include "_checker.html" %}{% endwith %}
 </section>
 
+<p class="small up alerts-note" id="alerts-note" role="status" hidden></p>
 <section id="watchlist" hidden>
   <h2>{{ icon('eye') }} Your watchlist</h2>
   <div class="card"><table><tbody id="wl-body"></tbody></table></div>
+  {% if settings.alerts_url %}
+  <form id="alerts" class="alerts" data-url="{{ settings.alerts_url }}">
+    <label for="alerts-email">Get an email when one of these shows warning signs</label>
+    <div class="row"><input class="field" type="email" id="alerts-email" required autocomplete="email" placeholder="you@example.com">
+    <button type="submit">Email me</button></div>
+    <p class="small sub" id="alerts-msg" role="status">One email to confirm, then only when a stock's warning level goes up. Unsubscribe in one click.</p>
+  </form>
+  {% endif %}
 </section>
 
 <div class="grid">
