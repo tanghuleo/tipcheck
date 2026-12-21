@@ -55,6 +55,7 @@ main.wrap { padding-top: 2.4rem; padding-bottom: 3.5rem; }
 footer { border-top: 1px solid var(--line); padding: 1.2rem 0 2rem; font-size: .8rem; color: var(--sub); }
 footer .wrap { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
 footer a { color: var(--sub); }
+footer .msl { display: block; margin-top: .6rem; font-size: .875rem; }
 
 /* buttons and inputs */
 button, .button {
