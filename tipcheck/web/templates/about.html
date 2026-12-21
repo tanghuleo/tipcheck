@@ -2,18 +2,18 @@
 {% block title %}About and corrections | {{ settings.site_name }}{% endblock %}
 {% block main %}
 <h1>About</h1>
-<p>{{ settings.site_name }} is a free research project by a high school student. I built it because pump-and-dump schemes increasingly reach people through group chats, ads and social media, and most of the people who get those tips have no quick way to check them.</p>
-<p>The site doesn't sell anything, doesn't run ads and doesn't give investment advice. It never tells anyone to buy, sell or short a stock.</p>
+<p>{{ settings.site_name }} is a free research project by a high school student. Pump-and-dump tips now arrive through group chats, ads and social media, and most people who get one have no quick way to check it.</p>
+<p>No ads, nothing for sale, no investment advice. It never says to buy, sell or short.</p>
 {% if static_site %}
-<p>What the site stores: nothing. Pages are plain files, there are no accounts, cookies or trackers, and a message you paste into the tip checker never leaves your device. Your watchlist is kept only in your own browser.</p>
+<p>Nothing you do here is stored. No accounts, cookies or trackers; a pasted message never leaves your device, and your watchlist lives in your browser.</p>
 {% else %}
-<p>What the site stores: the ticker, date and channel of a tip you report (never the message itself), your optional answer to "were you planning to buy?", and a handle if you choose one. A random cookie stops one person from counting the same tip twice.</p>
+<p>Stored: the ticker, date and channel of a tip you report (never the message), your optional "were you going to buy?" answer, and a handle if you add one. A random cookie stops double counting.</p>
 {% endif %}
 {% if settings.contact_email %}<p>Contact: <a href="mailto:{{ settings.contact_email }}">{{ settings.contact_email }}</a></p>{% endif %}
 
 <h2 id="correct">Report an error or claim a page</h2>
 {% if static_site %}
-<p>If a page is wrong, or you're the company and want to add context, say which page and what's wrong. Corrections are made quickly and noted on the page.</p>
+<p>Wrong page, or you're the company and want to add context? Say which page and what's wrong. Fixes are noted on the page.</p>
 {% if settings.corrections_url %}<p><a class="button" href="{{ settings.corrections_url }}" rel="noopener">{{ icon('external-link') }} Report an error</a> <span class="small sub">Opens a public form on GitHub (free account needed).</span></p>{% endif %}
 {% else %}
 {% if sent == 1 %}<p class="up"><strong>Thanks. Your note was received and will be reviewed.</strong> Corrections are made quickly and noted on the page.</p>{% endif %}

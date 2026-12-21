@@ -2,24 +2,23 @@
 {% block title %}How it works and how to check it | {{ settings.site_name }}{% endblock %}
 {% block main %}
 <h1>How it works</h1>
-<p>Every trading evening the scanner downloads the closing price and volume of every U.S. stock, picks out the ones that jumped sharply on heavy trading, and scores each of those from 0 to 100 for how closely the move matches the pattern of a pump-and-dump. The detector in use is <span class="mono">{{ version }}</span>; its rules are frozen for the whole test, and any change starts a new version with its own record.</p>
+<p>Every trading evening, TipChecker reads the closing price and volume of every U.S. stock, picks out the ones that jumped on heavy trading, and scores each from 0 to 100 for how closely the move matches a pump-and-dump. Detector <span class="mono">{{ version }}</span>, rules frozen.</p>
 
 <h2>Which stocks get scored</h2>
-<p>A stock becomes a candidate when all of these hold on the day (screen <span class="mono">{{ screen.version }}</span>):</p>
 <div class="card table-scroll"><table>
   <tbody>
-    <tr><td>Price change from the previous close</td><td class="num">+{{ '%.0f'|format(screen.min_day_change * 100) }}% or more</td></tr>
-    <tr><td>Volume against its median of the prior {{ screen.rel_volume_lookback }} days</td><td class="num">{{ '%.0f'|format(screen.min_rel_volume) }}x or more</td></tr>
-    <tr><td>Closing price</td><td class="num">${{ '%.2f'|format(screen.min_close) }} or more</td></tr>
-    <tr><td>Dollar volume traded</td><td class="num">${{ '{:,}'.format(screen.min_dollar_volume) }} or more</td></tr>
-    <tr><td>Trading history</td><td class="num">{{ screen.min_history_days }} days or more</td></tr>
+    <tr><td>Up from the previous close</td><td class="num">{{ '%.0f'|format(screen.min_day_change * 100) }}%+</td></tr>
+    <tr><td>Volume vs. its {{ screen.rel_volume_lookback }}-day median</td><td class="num">{{ '%.0f'|format(screen.min_rel_volume) }}x+</td></tr>
+    <tr><td>Closing price</td><td class="num">${{ '%.2f'|format(screen.min_close) }}+</td></tr>
+    <tr><td>Dollars traded</td><td class="num">${{ '{:,}'.format(screen.min_dollar_volume) }}+</td></tr>
+    <tr><td>Trading history</td><td class="num">{{ screen.min_history_days }} days+</td></tr>
   </tbody>
 </table></div>
-<p>Every candidate is saved with its score, flagged or not. The low scorers are the control group: they also jumped on heavy volume, so comparing the two groups shows whether the score adds anything beyond "it spiked."</p>
+<p>Every candidate is saved, flagged or not. The low scorers also spiked, so they show whether the score adds anything beyond "it went up."</p>
 
 <h2>What raises the score</h2>
 {% if version.startswith('tc') %}
-<p>The rules come from a scanner a high school student wrote to catch pumps during a stock-market contest. They were moved here unchanged except for three fixes and the removal of anything that gave trading advice. Points add up to a raw total, which is converted to the 0 to 100 score shown on each page.</p>
+<p>Rules from a scanner a high school student wrote during a stock-market contest.</p>
 <div class="card table-scroll"><table>
   <thead><tr><th>Warning sign</th><th>Why it matters</th><th class="num">Points</th></tr></thead>
   <tbody>
@@ -38,10 +37,16 @@
     <tr><td>Real news found: earnings or results, a deal, an approval or permit, a contract, a material SEC filing</td><td>The move may be honest. The stock can still show warning signs but is never flagged.</td><td class="num">&minus;30</td></tr>
   </tbody>
 </table></div>
-<p>Converting the raw total: 20 points (the scanner's original "watch" level) becomes {{ WARN_THRESHOLD }}, 45 (its "pump" level) becomes {{ FLAG_THRESHOLD }}, 70 becomes 80, and 120 or more becomes 100. The fixes: volume is now compared with the 30 days before the spike rather than a year that included the spike; the "dormant" test was rewritten because the original could almost never fire; and news keywords must start a word, so "dealer" no longer counts as a deal. Signals that needed intraday or after-hours data were dropped, since that data isn't available for every stock.</p>
-<p>Version 1.1 adds three gates after the first live scan flagged 28 stocks in one night: only common stock is scored (no warrants, rights, units or funds), a flag needs trading at least 5 times the 30-day average, and a company worth more than $300 million can show warning signs but is never flagged.</p>
-<p>Version 1.2 follows a hand review of that night's 8 flags. It reads more kinds of news (results, permits, buyouts), adds the two warning signs above, and holds back a flag when the stock had just crashed (a bounce, not a run-up) or when a news source didn't answer.</p>
-<p>Version 1.3 adds a second news source after the 1.2 rescan showed the first one had missed a company's earnings and a buyout, stops counting shareholder-meeting vote results as news, and no longer treats a repeat spike after an earlier pump as a bounce.</p>
+<details class="more" style="margin:.75rem 0 1rem">
+  <summary>Scoring details and version history</summary>
+  <p>Raw points convert to the score: 20 becomes {{ WARN_THRESHOLD }}, 45 becomes {{ FLAG_THRESHOLD }}, 70 becomes 80, and 120+ becomes 100.</p>
+  <ul>
+    <li><b>1.0:</b> the original rules, with volume compared to the 30 days before the spike, a working "dormant" test, and whole-word news matching.</li>
+    <li><b>1.1:</b> common stock only, a flag needs 5x volume, and companies over $300 million are never flagged.</li>
+    <li><b>1.2:</b> more kinds of news count, two new warning signs, and no flag for a bounce after a crash or when news couldn't be checked.</li>
+    <li><b>1.3:</b> a second news source, vote results no longer count as news, and a repeat spike isn't treated as a bounce.</li>
+  </ul>
+</details>
 {% else %}
 <div class="card table-scroll"><table>
   <thead><tr><th>Warning sign</th><th>Why it matters</th><th class="num">Points</th></tr></thead>
@@ -58,27 +63,22 @@
   </tbody>
 </table></div>
 {% endif %}
-<p>A score of {{ FLAG_THRESHOLD }} or more is flagged as a pump-like pattern; {{ WARN_THRESHOLD }} to {{ FLAG_THRESHOLD - 1 }} shows some warning signs. The signs come from regulators' descriptions of these schemes, such as the SEC's <a href="https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-alerts/pump-and-dump-schemes-fueled-relationship-investment-scams-investor-alert" rel="noopener">investor alert on pump-and-dump schemes</a>.</p>
+<p>{{ FLAG_THRESHOLD }}+ is flagged; {{ WARN_THRESHOLD }} to {{ FLAG_THRESHOLD - 1 }} shows warning signs. The signs follow the SEC's <a href="https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-alerts/pump-and-dump-schemes-fueled-relationship-investment-scams-investor-alert" rel="noopener">pump-and-dump alert</a>.</p>
 
-<h2 id="ledger">The public ledger</h2>
-<p>Each evening's scores are written to a file, fingerprinted with SHA-256 and committed to a public GitHub repository{% if ledger_public %} (<a href="{{ ledger_public }}" rel="noopener">open the ledger</a>){% endif %}. The commit time is an outside timestamp: anyone can confirm that a flag existed before the stock's outcome did, and that no file was changed later.</p>
-<p>To check it yourself: download a day's file, run <span class="mono">shasum -a 256 2027-03-03.json</span>, and compare the result with the line for that file in <span class="mono">SHA256SUMS</span> and with the commit history.</p>
-<p>Only live scans count as evidence. Scores worked out later from stored prices are labeled "replay" and kept out of the headline results.</p>
+<h2 id="ledger">The public record</h2>
+<p>Each night's scores are fingerprinted (SHA-256) and committed to a public GitHub repository{% if ledger_public %} (<a href="{{ ledger_public }}" rel="noopener">open it</a>){% endif %}, so anyone can confirm a flag existed before the outcome did. To check a day: <span class="mono">shasum -a 256 2026-12-18.json</span>, then compare with <span class="mono">SHA256SUMS</span>. Only live scans count; later recalculations are marked "replay."</p>
 
 <h2>How results are measured</h2>
 <ul>
-  <li>Returns run from the close on the day of the flag, the first price anyone reading it could act on, to 5, 10 and 30 trading days later.</li>
-  <li>Each stock counts once per episode. A stock flagged again within 20 days is the same move.</li>
-  <li>Each flagged stock is also matched with the candidate from the same day that most resembles it in one-day move and company size.</li>
-  <li>Flags are checked against SEC trading suspensions and enforcement actions as they happen.</li>
-  <li>The gap between groups comes with a bootstrap confidence interval, so a lucky streak isn't mistaken for a result.</li>
+  <li>From the flag-day close to 5, 10 and 30 trading days later.</li>
+  <li>One count per episode: a repeat flag within 20 days is the same move.</li>
+  <li>Each flag is compared with the most similar unflagged spike from the same day.</li>
 </ul>
 
 <h2>Limits</h2>
 <ul>
-  <li>The detector sees prices, volume, company size and news. It can't see who is promoting a stock or why, so a flag is never proof of fraud.</li>
-  <li>Honest events, such as a short squeeze or surprise news a source missed, can look like a pump.</li>
-  <li>Data is end-of-day. A scheme can start and collapse within a single day.</li>
-  <li>Prices come from a commercial data provider and filings from SEC EDGAR. Small mistakes in either flow into the scores.</li>
+  <li>It sees prices, volume, size and news, not who is promoting a stock. A flag is never proof of fraud.</li>
+  <li>A short squeeze or news a source missed can look like a pump.</li>
+  <li>End-of-day data only. A scheme can start and end within a day.</li>
 </ul>
 {% endblock %}
