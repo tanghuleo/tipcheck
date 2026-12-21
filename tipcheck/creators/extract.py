@@ -51,6 +51,23 @@ Copy the creator's exact words for the quote. If there are no claims, return an 
 BULL = re.compile(r"\b(buy|buying|load(ing)? up|moon|explode|rip|double|undervalued|going up|bullish|top pick|calls)\b", re.I)
 BEAR = re.compile(r"\b(sell|short|puts|bearish|overvalued|going down|dump)\b", re.I)
 CASHTAG = re.compile(r"\$([A-Z]{1,5})\b")
+# "Sky Quarry (NASDAQ: SKYQ)". Investor relations media are paid by the companies they
+# feature, so a feature counts as a call that the stock will rise.
+EXCHANGE_TAG = re.compile(r"\((?:NASDAQ|NYSE(?: American)?|NYSE MKT|OTC(?:QB|QX| ?Markets| ?Pink)?|CSE|TSXV?|CBOE)"
+                          r"\s*:\s*([A-Z]{1,5})\)", re.I)
+FEATURE_PLATFORMS = {"Investor relations media"}
+
+
+def feature_claims(text: str) -> list[dict]:
+    claims, seen = [], set()
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        for t in EXCHANGE_TAG.findall(sentence):
+            t = t.upper()
+            if t not in seen:
+                seen.add(t)
+                claims.append({"ticker": t, "direction": "up", "horizon_days": 90,
+                               "quote": sentence.strip()[:300], "is_genuine_call": True})
+    return claims
 
 
 def pattern_claims(text: str) -> list[dict]:
@@ -123,4 +140,26 @@ def extract_pending(conn: Connection, limit: int = 50) -> int:
             ))
             added += 1
         conn.execute(db.creator_items.update().where(db.creator_items.c.id == it.id).values(extracted=True))
+    return added
+
+
+def extract_features(conn: Connection) -> int:
+    """Queue every company an investor relations outlet featured, once per item and ticker.
+    Runs over all of their items each night, so items collected before this rule existed count too."""
+    rows = conn.execute(
+        select(db.creator_items).join(db.creators, db.creators.c.id == db.creator_items.c.creator_id)
+        .where(db.creators.c.platform.in_(FEATURE_PLATFORMS))).all()
+    added = 0
+    for it in rows:
+        for c in feature_claims(f"{it.title}. {it.text or ''}"):
+            exists = conn.execute(select(db.calls.c.id).where(
+                (db.calls.c.item_id == it.id) & (db.calls.c.ticker == c["ticker"]))).first()
+            if exists:
+                continue
+            conn.execute(db.calls.insert().values(
+                creator_id=it.creator_id, item_id=it.id, ticker=c["ticker"], direction="up",
+                call_date=it.published, horizon_days=90, quote=c["quote"][:500], source_url=it.url,
+                status="pending", extracted_by="feature",
+            ))
+            added += 1
     return added

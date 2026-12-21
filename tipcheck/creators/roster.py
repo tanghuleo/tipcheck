@@ -31,8 +31,7 @@ ROSTER: list[dict] = [
      "url": "https://falconstocks.com", "sources": [("manual", "https://falconstocks.com")]},
     {"slug": "timothy-sykes", "name": "Timothy Sykes", "platform": "YouTube and blog",
      "url": "https://www.youtube.com/channel/UCoSG43KFjTe0trsteSQ46Ng", "followers": 472_000,
-     "sources": [("youtube", "https://www.youtube.com/feeds/videos.xml?channel_id=UCoSG43KFjTe0trsteSQ46Ng"),
-                 ("rss", "https://www.timothysykes.com/feed/")]},
+     "sources": [("youtube", "https://www.youtube.com/feeds/videos.xml?channel_id=UCoSG43KFjTe0trsteSQ46Ng")]},
     # Investor relations media: paid by the companies they feature
     {"slug": "smallcapvoice", "name": "SmallCapVoice", "platform": "Investor relations media",
      "url": "https://www.smallcapvoice.com",

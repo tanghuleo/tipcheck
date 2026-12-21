@@ -11,7 +11,7 @@ from sqlalchemy.engine import Connection
 def run_tracker(conn: Connection) -> dict:
     from .collect import collect_all
     from .disclosures import collect_disclosures
-    from .extract import extract_pending
+    from .extract import extract_features, extract_pending
     from .roster import seed_roster
 
     steps = {
@@ -19,6 +19,7 @@ def run_tracker(conn: Connection) -> dict:
         "new feed items": lambda: collect_all(conn),
         "new paid campaigns": lambda: collect_disclosures(conn),
         "calls queued": lambda: extract_pending(conn, limit=200),
+        "featured companies queued": lambda: extract_features(conn),
     }
     out = {}
     for name, fn in steps.items():

@@ -294,3 +294,23 @@ def test_promoter_cards_need_ten_calls():
     assert not is_public(ReportCard({"platform": "Podcast"}, [object()] * 9))
     assert is_public(ReportCard({"platform": "Podcast"}, [object()] * 10))
     assert not is_public(ReportCard({"platform": "community"}, [object()] * 50))
+
+
+def test_investor_relations_features_become_calls(tmp_path):
+    from sqlalchemy import select
+    from tipcheck.creators.extract import extract_features, extract_pending
+    from tipcheck.creators.roster import seed_roster
+    eng = db.get_engine(f"sqlite:///{tmp_path / 'f.db'}")
+    with eng.begin() as conn:
+        seed_roster(conn)
+        ir = conn.execute(select(db.creators.c.id).where(db.creators.c.slug == "smallcapvoice")).scalar()
+        pod = conn.execute(select(db.creators.c.id).where(db.creators.c.slug == "insider-financial")).scalar()
+        for cid, url in ((ir, "https://x.example/ir"), (pod, "https://x.example/pod")):
+            conn.execute(db.creator_items.insert().values(
+                creator_id=cid, url=url, title="Sky Quarry (NASDAQ: SKYQ) CEO interview",
+                published=date(2026, 12, 18), text="Reopening Nevada's only refinery."))
+        assert extract_pending(conn) == 0  # no cashtag calls
+        assert extract_features(conn) == 1
+        assert extract_features(conn) == 0  # once per item and ticker
+        call = conn.execute(select(db.calls)).one()
+        assert (call.creator_id, call.ticker, call.extracted_by) == (ir, "SKYQ", "feature")
