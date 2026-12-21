@@ -314,3 +314,33 @@ def test_investor_relations_features_become_calls(tmp_path):
         assert extract_features(conn) == 0  # once per item and ticker
         call = conn.execute(select(db.calls)).one()
         assert (call.creator_id, call.ticker, call.extracted_by) == (ir, "SKYQ", "feature")
+
+
+def test_feed_retry_and_youtube_playlist_fallback():
+    import httpx
+    from tipcheck.creators.collect import fetch_feed
+    xml = b'<feed xmlns="http://www.w3.org/2005/Atom"></feed>'
+    seen = []
+
+    def flaky(req):
+        seen.append(str(req.url))
+        if "channel_id" in str(req.url):
+            return httpx.Response(503)
+        return httpx.Response(200, content=xml)
+    client = httpx.Client(transport=httpx.MockTransport(flaky))
+    resp = fetch_feed(client, "https://www.youtube.com/feeds/videos.xml?channel_id=UCabc-1", waits=(0, 0))
+    assert resp.status_code == 200
+    assert len(seen) == 4 and seen[-1].endswith("playlist_id=UUabc-1")
+
+    calls = []
+    def once(req):
+        calls.append(1)
+        return httpx.Response(503) if len(calls) == 1 else httpx.Response(200, content=xml)
+    assert fetch_feed(httpx.Client(transport=httpx.MockTransport(once)), "https://example.com/feed", waits=(0, 0)).status_code == 200
+
+    gone = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(404)))
+    try:
+        fetch_feed(gone, "https://example.com/feed", waits=(0, 0))
+        assert False
+    except httpx.HTTPStatusError:
+        pass

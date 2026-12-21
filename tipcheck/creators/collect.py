@@ -9,6 +9,7 @@ API and is left as a manual source. Podcast audio is transcribed separately (tra
 from __future__ import annotations
 
 import re
+import time
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -72,7 +73,38 @@ def parse_feed(xml_text: str) -> list[dict]:
 TITLE_FILTERS = {"https://www.cnbc.com/id/15839215/device/rss/rss.html": "cramer"}
 
 
-def collect_all(conn: Connection, client: httpx.Client | None = None) -> int:
+# YouTube's feed server often answers 503 to cloud servers for a while, then recovers.
+RETRY_STATUS = {429, 500, 502, 503, 504}
+RETRY_WAITS = (3, 10)  # seconds before the second and third tries
+YT_CHANNEL = re.compile(r"channel_id=UC([\w-]+)")
+
+
+def fetch_feed(client: httpx.Client, url: str, waits=RETRY_WAITS) -> httpx.Response:
+    """Fetch a feed, retrying short outages. A YouTube channel feed that keeps failing is
+    tried once more as the channel's uploads playlist feed, which YouTube serves separately."""
+    urls = [url]
+    m = YT_CHANNEL.search(url)
+    if m:
+        urls.append(f"https://www.youtube.com/feeds/videos.xml?playlist_id=UU{m.group(1)}")
+    last: Exception | None = None
+    for i, u in enumerate(urls):
+        for attempt in range(len(waits) + 1 if i == 0 else 1):
+            if attempt:
+                time.sleep(waits[attempt - 1])
+            try:
+                resp = client.get(u)
+            except httpx.TransportError as exc:
+                last = exc
+                continue
+            if resp.status_code in RETRY_STATUS:
+                last = httpx.HTTPStatusError(f"{resp.status_code} for {u}", request=resp.request, response=resp)
+                continue
+            resp.raise_for_status()
+            return resp
+    raise last or httpx.HTTPError(f"no answer from {url}")
+
+
+def collect_all(conn: Connection, client: httpx.Client | None = None, waits=RETRY_WAITS) -> int:
     client = client or httpx.Client(timeout=30, follow_redirects=True,
                                     headers={"User-Agent": "tipcheck-collector/0.1"})
     new = 0
@@ -80,8 +112,9 @@ def collect_all(conn: Connection, client: httpx.Client | None = None) -> int:
         db.creator_sources.c.kind.in_(["rss", "youtube", "reddit"]))).all()
     for src in sources:
         try:
-            resp = client.get(src.url)
-            resp.raise_for_status()
+            if "youtube.com" in src.url:
+                time.sleep(waits[0] / 3)  # space out YouTube requests
+            resp = fetch_feed(client, src.url, waits)
             items = parse_feed(resp.text)
         except (httpx.HTTPError, ET.ParseError) as exc:
             print(f"skip {src.url}: {exc}")
