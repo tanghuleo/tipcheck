@@ -5,7 +5,7 @@
 <p>{{ settings.site_name }} is a free research project by a high school student. Pump-and-dump tips now arrive through group chats, ads and social media, and most people who get one have no quick way to check it.</p>
 <p>No ads, nothing for sale, no investment advice. It never says to buy, sell or short.</p>
 {% if static_site %}
-<p>Nothing you do here is stored. No accounts, cookies or trackers; a pasted message never leaves your device, and your watchlist lives in your browser.</p>
+<p>No accounts and no cookies. Cloudflare Web Analytics counts page visits without identifying you. A pasted message never leaves your device, and your watchlist lives in your browser.</p>
 {% if settings.alerts_url %}<p>Email alerts are the one exception, and only if you sign up: your email address and the stocks you watch are kept so the alerts can be sent, and deleted when you unsubscribe. They're never shared or used for anything else.</p>{% endif %}
 {% if settings.discord_app_id %}<p>Discord: <a href="https://discord.com/oauth2/authorize?client_id={{ settings.discord_app_id }}" rel="noopener">add TipChecker</a> to a server or to your own account, then type <code>/check XYZ</code> in any chat.</p>{% endif %}
 {% else %}
