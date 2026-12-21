@@ -4,12 +4,17 @@
   The SEC lists suspensions by company name, not ticker, so names are matched to tickers
   through the SEC's own company_tickers.json. Unmatched names are stored without a ticker
   for a person to match by hand.
-- Distributions to harmed investors (Fair Funds): https://www.sec.gov/enforce/distributions
+- Distributions to harmed investors (Fair Funds):
+  https://www.sec.gov/enforcement-litigation/distributions-harmed-investors
   Case names are matched against companies the site has flagged, so people who checked
   those stocks can be told when a claims process opens.
 
-Both parsers were written against the pages' published structure and should be checked
-against the live pages before launch; the SEC changes its site layout from time to time.
+Both parsers were checked against the live pages on Dec 21 2026 (25 suspensions, 290 case links).
+The SEC changes its site layout from time to time, so recheck them if the counts drop to zero.
+
+The SEC's ticker list only covers companies that still trade, and suspended companies are
+often delisted soon after. Names it can't match are tried against the scan's own ticker list,
+and suspensions saved without a ticker are matched again on later runs.
 """
 from __future__ import annotations
 
@@ -27,7 +32,7 @@ from . import db
 from .config import settings
 
 SUSPENSIONS_RSS = "https://www.sec.gov/enforcement-litigation/trading-suspensions/rss"
-DISTRIBUTIONS_PAGE = "https://www.sec.gov/enforce/distributions"
+DISTRIBUTIONS_PAGE = "https://www.sec.gov/enforcement-litigation/distributions-harmed-investors"
 
 _SUFFIX = re.compile(r"\b(inc|corp|corporation|co|company|ltd|limited|plc|holdings?|group|llc|sa|nv|the)\b\.?", re.I)
 
@@ -103,15 +108,26 @@ def import_all(conn: Connection) -> dict:
     names = {r["ticker"].upper(): r["title"] for r in names_resp.json().values()}
     added = {"suspension": 0, "fair_fund": 0}
 
+    scan_names = {r.ticker: r.name for r in conn.execute(select(db.tickers.c.ticker, db.tickers.c.name)) if r.name}
+
+    def ticker_for(company: str) -> str | None:
+        return match_tickers(names, company) or match_tickers(scan_names, company)
+
     rss = client.get(SUSPENSIONS_RSS)
     rss.raise_for_status()
     for s in parse_suspensions_rss(rss.text):
         if _exists(conn, "suspension", s["url"]):
             continue
         conn.execute(db.events.insert().values(
-            ticker=match_tickers(names, s["company"]), company=s["company"], date=s["date"],
+            ticker=ticker_for(s["company"]), company=s["company"], date=s["date"],
             kind="suspension", title=s["title"], url=s["url"]))
         added["suspension"] += 1
+    for row in conn.execute(select(db.events.c.id, db.events.c.company).where(
+            (db.events.c.kind == "suspension") & db.events.c.ticker.is_(None))).all():
+        t = ticker_for(row.company or "")
+        if t:
+            conn.execute(db.events.update().where(db.events.c.id == row.id).values(ticker=t))
+            added["matched_later"] = added.get("matched_later", 0) + 1
 
     page = client.get(DISTRIBUTIONS_PAGE)
     page.raise_for_status()

@@ -55,6 +55,10 @@ class Settings:
     static_site: bool = _bool("STATIC_SITE", False)
     # Where readers report errors when there is no server to take the form, e.g. a GitHub issue link.
     corrections_url: str = os.environ.get("CORRECTIONS_URL", "")
+    # The helper Worker (worker/) that emails watchlist alerts. Empty hides the sign-up form.
+    alerts_url: str = os.environ.get("ALERTS_URL", "").rstrip("/")
+    # Discord application ID, for the "Add to Discord" link. Empty hides the link.
+    discord_app_id: str = os.environ.get("DISCORD_APP_ID", "")
 
 
 settings = Settings()
