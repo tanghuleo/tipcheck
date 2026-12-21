@@ -31,7 +31,7 @@ jobs:
       PYTHONUNBUFFERED: "1"
       SITE_URL: https://tips.moneysenselab.com
       LEDGER_PUBLIC_URL: https://github.com/${{ github.repository }}/blob/main/ledger
-      CORRECTIONS_URL: https://github.com/${{ github.repository }}/issues/new?title=Correction%3A%20
+      CONTACT_EMAIL: contact@moneysenselab.com
     steps:
       - uses: actions/checkout@v4
 
