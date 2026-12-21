@@ -235,6 +235,34 @@ def test_suspension_parsing_and_matching():
     assert match_tickers({"EXMP": "Example Systems"}, s["company"]) is None
 
 
+
+def test_sec_import_matches_delisted_names_from_scan_list(tmp_path, monkeypatch):
+    import httpx
+    from sqlalchemy import create_engine
+    from tipcheck import sec_feeds
+
+    rss = """<rss><channel><item><title>Gone Away Holdings Limited</title><link>https://sec.test/s1</link>
+    <pubDate>Wed, 14 Oct 2026 00:00:00 GMT</pubDate></item></channel></rss>"""
+    page = '<a href="/enforcement-litigation/distributions-harmed-investors/x">Someone Else</a>'
+
+    def handler(req):
+        if req.url.path.endswith("company_tickers.json"):
+            return httpx.Response(200, json={"0": {"ticker": "AAPL", "title": "Apple Inc."}})
+        if req.url.path.endswith("/rss"):
+            return httpx.Response(200, text=rss)
+        return httpx.Response(200, text=page)
+
+    monkeypatch.setattr(sec_feeds, "_client", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+    eng = create_engine(f"sqlite:///{tmp_path / 'sec.db'}")
+    db.metadata.create_all(eng)
+    with eng.begin() as conn:
+        assert sec_feeds.import_all(conn)["suspension"] == 1
+        row = conn.execute(select(db.events.c.ticker)).one()
+        assert row.ticker is None  # not in the SEC's list, not yet in the scan's
+        conn.execute(db.tickers.insert().values(ticker="GONE", name="GONE AWAY HOLDINGS LTD"))
+        assert sec_feeds.import_all(conn).get("matched_later") == 1
+        assert conn.execute(select(db.events.c.ticker)).one().ticker == "GONE"
+
 PSU_SAMPLE = (
     "This is a paid advertisement. PSU Media LLC has been compensated three thousand dollars ($3,000 USD) "
     "by Awareness Media Solutions, LLC for promotional media related to Quantum Cyber N.V. (NASDAQ: QUCY), "

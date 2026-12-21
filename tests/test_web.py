@@ -73,6 +73,8 @@ def test_static_build(demo_engine, tmp_path):
     assert summary["stock_pages"] > 0 and idx["stocks"]
     assert t not in idx["stocks"]  # flagged stocks get their own page, never the "clear" list
     assert all(v[2] < 35 for v in idx["stocks"].values())
+    lv = json.loads((out / "api/levels.json").read_text())
+    assert lv["as_of"] == idx["as_of"] and all(v[0] in ("warn", "pump") for v in lv["levels"].values())
     tip = (out / "tip.html").read_text()
     assert "window.TC_STATIC = true" in tip and 'id="decide"' not in tip and 'id="credit"' not in tip
     assert "/correction" not in (out / "about.html").read_text()
