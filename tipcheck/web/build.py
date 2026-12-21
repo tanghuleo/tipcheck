@@ -126,6 +126,7 @@ def _build(out, live_news, settings, web, db, store, all_cards, get_market_data,
                 warn_unscored.append((v.score, t))
                 continue
             index[t] = [round(bar.close, 4), None if v.pct_change is None else round(v.pct_change, 4), v.score]
+        print(f"{len(index)} stocks with no warning signs, {len(notable)} get their own page")
         # Look up news for the highest-scoring of those, so their pages aren't left unchecked.
         if real is not None:
             offline.live = {t for _, t in sorted(warn_unscored, reverse=True)[:LIVE_NEWS_LIMIT]}
@@ -161,13 +162,29 @@ def _build(out, live_news, settings, web, db, store, all_cards, get_market_data,
     for s in slugs:
         page(f"/promoter/{s}", f"promoter/{s}.html")
 
+    # The stock page, its JSON and its preview card all need the same view: work it out once.
+    orig_view, memo = web.stock_view, {}
+
+    def view_once(conn, ticker):  # noqa: ANN001, ANN202
+        if ticker not in memo:
+            memo[ticker] = orig_view(conn, ticker)
+        return memo[ticker]
+
+    web.stock_view = view_once
     built = 0
-    for t in sorted(notable):
-        if page(f"/stock/{t}", f"stock/{t}.html") is None:
-            continue
-        built += 1
-        page(f"/api/check/{t}", f"api/check/{t}.json")
-        page(f"/card/{t}.png", f"card/{t}.png")
+    try:
+        for i, t in enumerate(sorted(notable)):
+            memo.clear()
+            if page(f"/stock/{t}", f"stock/{t}.html") is None:
+                continue
+            built += 1
+            page(f"/api/check/{t}", f"api/check/{t}.json")
+            if web.has_card(memo[t]):
+                page(f"/card/{t}.png", f"card/{t}.png")
+            if i and i % 250 == 0:
+                print(f"{i} of {len(notable)} stock pages")
+    finally:
+        web.stock_view = orig_view
 
     # The 404 page doubles as the page for every stock without warning signs.
     with db.get_engine().connect():

@@ -94,7 +94,7 @@ def verdict_card(site: str, ticker: str, level: str, headline: str, score: int |
     d.text((56, h - 70), "A warning sign, not proof of fraud. Not investment advice.", font=_font(reg, 24), fill=SUB)
 
     buf = io.BytesIO()
-    img.save(buf, "PNG")
+    img.save(buf, "PNG", compress_level=3)
     return buf.getvalue()
 
 

@@ -251,6 +251,10 @@ def _add_missing_columns(engine: Engine) -> None:
     if "security_type" not in have:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE tickers ADD COLUMN security_type VARCHAR(16)"))
+    # "Latest trading day" and "list of trading days" read bars by date; without this index
+    # each lookup scans every stored price (over a million rows after six months).
+    with engine.begin() as conn:
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_bars_date ON bars (date)"))
 
 
 def today() -> date:

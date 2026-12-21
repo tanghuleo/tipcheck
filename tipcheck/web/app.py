@@ -259,6 +259,11 @@ def stock_view(conn, ticker: str) -> dict | None:  # noqa: ANN001
     }
 
 
+def has_card(view: dict) -> bool:
+    """The static site draws a preview card only for stocks worth sharing a warning about."""
+    return not settings.static_site or view["level"] in ("pump", "warn") or bool(view["flags"])
+
+
 def ledger_url(day: date, version: str) -> str | None:
     if not settings.ledger_public_url:
         return None
@@ -357,7 +362,8 @@ def stock(request: Request, ticker: str):
         if view is None:
             return render(request, "unknown.html", status_code=404, ticker=t)
         return render(request, "stock.html", v=view, reasons=verdict_reasons(view),
-                      og_image=f"{settings.site_url}/card/{t}.png")
+                      og_image=f"{settings.site_url}/card/{t}.png" if has_card(view)
+                      else f"{settings.site_url}/icons/512.png")
 
 
 @app.get("/card/{ticker}.png")
