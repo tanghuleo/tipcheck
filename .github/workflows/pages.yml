@@ -32,6 +32,8 @@ jobs:
       SITE_URL: https://tips.moneysenselab.com
       LEDGER_PUBLIC_URL: https://github.com/${{ github.repository }}/blob/main/ledger
       CONTACT_EMAIL: contact@moneysenselab.com
+      ALERTS_URL: https://tips-api.moneysenselab.com
+      DISCORD_APP_ID: "1584666492212089005"
     steps:
       - uses: actions/checkout@v4
 
