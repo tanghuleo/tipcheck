@@ -154,6 +154,30 @@ def cmd_serve(args) -> None:
     uvicorn.run("tipcheck.web.app:app", host=args.host, port=args.port, reload=args.reload)
 
 
+def cmd_study(args) -> None:
+    from datetime import date, timedelta
+    from pathlib import Path
+
+    from .data.massive import MassiveData
+    from .study import StudyData, load_splits, run_study
+    from .study_cases import CASES
+
+    massive = MassiveData()
+    splits = load_splits(massive, date.today() - timedelta(days=730), date.today())
+    md = StudyData(massive, splits)
+    cases = CASES
+    if args.cases:
+        want = {t.strip().upper() for t in args.cases.split(",")}
+        cases = [c for c in CASES if c["ticker"] in want]
+    control_conn = None
+    if args.control > 0:
+        eng = db.get_engine()
+        control_conn = eng.connect()
+    run_study(md, _detector(), Path(args.out), control_conn=control_conn,
+              control_n=args.control, cases=cases, log=lambda m: print(m, flush=True))
+    print((Path(args.out) / "README.md").read_text())
+
+
 def cmd_build(args) -> None:
     from pathlib import Path
     from .web.build import build
@@ -178,6 +202,9 @@ def main(argv: list[str] | None = None) -> None:
     s = sub.add_parser("serve"); s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8000); s.add_argument("--reload", action="store_true")
     s.set_defaults(fn=cmd_serve)
+    s = sub.add_parser("study"); s.add_argument("--out", default="study")
+    s.add_argument("--control", type=int, default=120); s.add_argument("--cases", default="")
+    s.set_defaults(fn=cmd_study)
     s = sub.add_parser("build"); s.add_argument("--out", default="_site")
     s.add_argument("--no-news", action="store_true"); s.set_defaults(fn=cmd_build)
     args = p.parse_args(argv)
