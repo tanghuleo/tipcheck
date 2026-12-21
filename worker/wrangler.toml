@@ -1,0 +1,25 @@
+# TipChecker helper Worker: Discord /check command and watchlist email alerts. See README.md.
+name = "tipchecker-helper"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+routes = [{ pattern = "tips-api.moneysenselab.com", custom_domain = true }]
+
+# After the nightly scan (01:30 UTC) and the site publish that follows it. Each run only acts
+# once per scan day, so the second run is a backstop for a late publish.
+[triggers]
+crons = ["0 4 * * *", "0 13 * * *"]
+
+[vars]
+SITE_URL = "https://tips.moneysenselab.com"
+WORKER_URL = "https://tips-api.moneysenselab.com"
+MAIL_FROM = "TipChecker <alerts@moneysenselab.com>"
+DAILY_EMAIL_CAP = "90"
+# DISCORD_APP_ID and DISCORD_PUBLIC_KEY are not secret; set them here or in the dashboard.
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tipchecker"
+database_id = "4510da4d-8f12-47f5-8139-243940a9e2f8"
+
+# Secrets (never in this file): wrangler secret put DISCORD_BOT_TOKEN / RESEND_API_KEY
