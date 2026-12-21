@@ -196,6 +196,17 @@ def _build(out, live_news, settings, web, db, store, all_cards, get_market_data,
     # /check?t=XYZ from the search box: send the browser on to /stock/XYZ.
     _write(out / "check.html", (out / "404.html").read_bytes())
 
+    # Today's level for every stock with its own page, for the email-alert Worker (worker/).
+    levels = {}
+    for t in sorted(notable):
+        f = out / "api" / "check" / f"{t}.json"
+        if f.exists():
+            c = json.loads(f.read_text())
+            if c.get("known") and c.get("level") in ("warn", "pump"):
+                levels[t] = [c["level"], c.get("score"), c.get("headline")]
+    _write(out / "api/levels.json", json.dumps({
+        "as_of": last_day.isoformat(), "as_of_text": web.nice_date(last_day), "levels": levels,
+    }, separators=(",", ":")))
     _write(out / "api/index.json", json.dumps({
         "as_of": last_day.isoformat(), "as_of_text": web.nice_date(last_day),
         "site_url": settings.site_url, "detector_version": det.version, "record": record,
