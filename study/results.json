@@ -1,0 +1,2873 @@
+{
+ "detector_version": "tc-1.3",
+ "screen": {
+  "version": "screen-1.0",
+  "min_day_change": 0.2,
+  "min_close": 0.2,
+  "min_dollar_volume": 200000,
+  "min_rel_volume": 3,
+  "min_history_days": 30,
+  "rel_volume_lookback": 50
+ },
+ "run_date": "2026-12-21",
+ "summary": {
+  "cases": 23,
+  "with_prices": 18,
+  "warned": 7,
+  "flagged": 4,
+  "warn_recall": 0.389,
+  "flag_recall": 0.222,
+  "median_warn_lead_to_collapse": 44.5,
+  "median_warn_lead_to_action": 36,
+  "median_flag_lead_to_collapse": 57,
+  "warned_before_peak": 7,
+  "missed_young": 3,
+  "not_testable": 5,
+  "missed_never_screened": 8,
+  "control": {
+   "sampled": 120,
+   "pool": 1138,
+   "period": [
+    "2026-08-27",
+    "2026-11-05"
+   ],
+   "warn_rate": 0.783,
+   "flag_rate": 0.275,
+   "halved_after_warn": 0.351,
+   "halved_after_flag": 0.333,
+   "halved_after_no_warning": 0.385,
+   "false_warns": 61,
+   "false_flags": 22
+  }
+ },
+ "cases": [
+  {
+   "ticker": "CLEU",
+   "company": "China Liberal Education Holdings",
+   "ref": "2025-02-28",
+   "ref_kind": "end of the scheme named in the indictment (Nov 2024 to Feb 2025)",
+   "action": "DOJ indictment, $214 million seized",
+   "source": "https://abc7chicago.com/16077714",
+   "ticker_used": "CLEU",
+   "bars": 86,
+   "first_bar": "2024-12-23",
+   "days": [],
+   "collapse": {
+    "peak_day": "2025-01-28",
+    "peak_close": 625.6,
+    "day": "2025-01-30",
+    "how": "closed at 2% of the peak"
+   },
+   "young_spikes": 2,
+   "biggest_up_days": [
+    {
+     "date": "2025-01-15",
+     "pct_change": 0.443,
+     "rel_volume": 1.8,
+     "history_days": 15,
+     "failed": [
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2024-12-30",
+     "pct_change": 0.29,
+     "rel_volume": 1.9,
+     "history_days": 5,
+     "failed": [
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2024-12-27",
+     "pct_change": 0.173,
+     "rel_volume": 1.6,
+     "history_days": 4,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    }
+   ],
+   "first_warning": null,
+   "first_flag": null,
+   "data_limited": true,
+   "status": "not testable: the free plan's two years of prices start too close to the run-up"
+  },
+  {
+   "ticker": "ORKT",
+   "company": "Orangekloud Technology",
+   "ref": "2025-01-17",
+   "ref_kind": "collapse named in the SEC complaint ($3.85 to $1.12)",
+   "action": "SEC complaint, WhatsApp investment clubs",
+   "source": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26710",
+   "ticker_used": "ORKT",
+   "bars": 57,
+   "first_bar": "2024-12-23",
+   "days": [],
+   "collapse": {
+    "peak_day": "2025-01-16",
+    "peak_close": 16.08,
+    "day": "2025-01-17",
+    "how": "closed at 28% of the peak"
+   },
+   "young_spikes": 1,
+   "biggest_up_days": [
+    {
+     "date": "2024-12-30",
+     "pct_change": 0.299,
+     "rel_volume": 20.1,
+     "history_days": 5,
+     "failed": [
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-01-02",
+     "pct_change": 0.113,
+     "rel_volume": 0.4,
+     "history_days": 7,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-01-15",
+     "pct_change": 0.091,
+     "rel_volume": 8.5,
+     "history_days": 15,
+     "failed": [
+      "rise under 20%",
+      "under 30 days of history"
+     ]
+    }
+   ],
+   "first_warning": null,
+   "first_flag": null,
+   "data_limited": true,
+   "status": "not testable: the free plan's two years of prices start too close to the run-up"
+  },
+  {
+   "ticker": "OST",
+   "company": "Ostin Technology Group",
+   "ref": "2025-06-30",
+   "ref_kind": "end of the scheme named in the complaint (April to June 2025)",
+   "action": "DOJ indictment and SEC complaint",
+   "source": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26709",
+   "ticker_used": "OST",
+   "bars": 171,
+   "first_bar": "2024-12-23",
+   "days": [
+    {
+     "date": "2025-04-15",
+     "close": 79.75,
+     "pct_change": 2.991,
+     "score": 100,
+     "level": "pump",
+     "signals": [
+      "low_float",
+      "no_news",
+      "parabolic_move",
+      "pullback",
+      "reverse_split",
+      "run_up",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 144347500
+    },
+    {
+     "date": "2025-04-24",
+     "close": 69.25,
+     "pct_change": 0.3254,
+     "score": 59,
+     "level": "warn",
+     "signals": [
+      "no_news",
+      "reverse_split",
+      "run_up",
+      "share_sale",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 2529010000
+    },
+    {
+     "date": "2025-05-07",
+     "close": 93.75,
+     "pct_change": 0.2563,
+     "score": 55,
+     "level": "warn",
+     "signals": [
+      "no_news",
+      "reverse_split",
+      "share_sale",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 3423750000
+    }
+   ],
+   "collapse": {
+    "peak_day": "2025-06-25",
+    "peak_close": 225.5,
+    "day": "2025-06-26",
+    "how": "closed at 6% of the peak"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2025-04-15",
+     "pct_change": 2.991,
+     "rel_volume": 4229.4,
+     "history_days": 77,
+     "failed": []
+    },
+    {
+     "date": "2025-04-24",
+     "pct_change": 0.325,
+     "rel_volume": 87.7,
+     "history_days": 83,
+     "failed": []
+    },
+    {
+     "date": "2025-05-07",
+     "pct_change": 0.256,
+     "rel_volume": 12,
+     "history_days": 92,
+     "failed": []
+    }
+   ],
+   "first_warning": {
+    "date": "2025-04-15",
+    "score": 100,
+    "close": 79.75,
+    "trading_days_before_collapse": 49,
+    "trading_days_before_action": 51,
+    "before_peak": true,
+    "close_vs_peak": 0.354,
+    "last_close_vs_warning": 0.02
+   },
+   "first_flag": {
+    "date": "2025-04-15",
+    "score": 100,
+    "close": 79.75,
+    "trading_days_before_collapse": 49,
+    "trading_days_before_action": 51,
+    "before_peak": true,
+    "close_vs_peak": 0.354,
+    "last_close_vs_warning": 0.02
+   },
+   "data_limited": true,
+   "status": "scored"
+  },
+  {
+   "ticker": "CUPR",
+   "company": "Cuprina Holdings",
+   "ref": "2025-08-15",
+   "ref_kind": "collapse named in the SEC complaint ($9.50 to $1.19)",
+   "action": "SEC complaint, WhatsApp investment clubs",
+   "source": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26710",
+   "ticker_used": "CUPR",
+   "bars": 129,
+   "first_bar": "2025-04-10",
+   "days": [],
+   "collapse": {
+    "peak_day": "2025-08-14",
+    "peak_close": 75.2,
+    "day": "2025-08-15",
+    "how": "closed at 13% of the peak"
+   },
+   "young_spikes": 1,
+   "biggest_up_days": [
+    {
+     "date": "2025-05-02",
+     "pct_change": 0.277,
+     "rel_volume": 0.6,
+     "history_days": 16,
+     "failed": [
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-04-16",
+     "pct_change": 0.163,
+     "rel_volume": 0.5,
+     "history_days": 5,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-06-09",
+     "pct_change": 0.158,
+     "rel_volume": 35.1,
+     "history_days": 41,
+     "failed": [
+      "rise under 20%"
+     ]
+    }
+   ],
+   "first_warning": null,
+   "first_flag": null,
+   "data_limited": false,
+   "status": "spiked only in its first 30 trading days (the screen needs 30 days of history)"
+  },
+  {
+   "ticker": "UFG",
+   "company": "Uni-Fuels Holdings",
+   "ref": "2025-10-01",
+   "ref_kind": "collapse named in the SEC complaint ($8.20 to $1.45)",
+   "action": "SEC complaint, WhatsApp investment clubs",
+   "source": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26710",
+   "ticker_used": "UFG",
+   "bars": 220,
+   "first_bar": "2025-01-14",
+   "days": [],
+   "collapse": {
+    "peak_day": "2025-09-09",
+    "peak_close": 96.5,
+    "day": "2025-10-02",
+    "how": "closed at 15% of the peak"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2025-09-09",
+     "pct_change": 0.52,
+     "rel_volume": 0.5,
+     "history_days": 163,
+     "failed": [
+      "volume under 3x normal"
+     ]
+    },
+    {
+     "date": "2025-09-02",
+     "pct_change": 0.267,
+     "rel_volume": 0.4,
+     "history_days": 158,
+     "failed": [
+      "volume under 3x normal"
+     ]
+    },
+    {
+     "date": "2025-08-28",
+     "pct_change": 0.199,
+     "rel_volume": 0.9,
+     "history_days": 156,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal"
+     ]
+    }
+   ],
+   "first_warning": null,
+   "first_flag": null,
+   "data_limited": false,
+   "status": "never passed the candidate screen"
+  },
+  {
+   "ticker": "VNTG",
+   "company": "Vantage Corp",
+   "ref": "2025-10-08",
+   "ref_kind": "collapse named in the SEC complaint ($6.40 close to $2.24 open on Oct 9)",
+   "action": "SEC complaint, WhatsApp investment clubs",
+   "source": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26710",
+   "ticker_used": "VNTG",
+   "bars": 123,
+   "first_bar": "2025-06-12",
+   "days": [],
+   "collapse": {
+    "peak_day": "2025-10-07",
+    "peak_close": 7.65,
+    "day": "2025-10-09",
+    "how": "closed at 16% of the peak"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2025-06-13",
+     "pct_change": 0.132,
+     "rel_volume": 0.1,
+     "history_days": 2,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-09-12",
+     "pct_change": 0.1,
+     "rel_volume": 4.2,
+     "history_days": 64,
+     "failed": [
+      "rise under 20%"
+     ]
+    },
+    {
+     "date": "2025-08-13",
+     "pct_change": 0.076,
+     "rel_volume": 21.6,
+     "history_days": 43,
+     "failed": [
+      "rise under 20%"
+     ]
+    }
+   ],
+   "first_warning": null,
+   "first_flag": null,
+   "data_limited": false,
+   "status": "never passed the candidate screen"
+  },
+  {
+   "ticker": "QMMM",
+   "company": "QMMM Holdings",
+   "ref": "2025-09-26",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions/34-104113-ts",
+   "ticker_used": "QMMM",
+   "bars": 190,
+   "first_bar": "2024-12-23",
+   "days": [
+    {
+     "date": "2025-05-08",
+     "close": 1.06,
+     "pct_change": 0.457,
+     "score": 94,
+     "level": "pump",
+     "signals": [
+      "micro_cap",
+      "no_news",
+      "run_up",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 18242600
+    },
+    {
+     "date": "2025-09-09",
+     "close": 207,
+     "pct_change": 17.3673,
+     "score": 59,
+     "level": "warn",
+     "signals": [
+      "no_news",
+      "parabolic_move",
+      "pullback",
+      "run_up",
+      "share_sale",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 10133031294
+    }
+   ],
+   "collapse": {
+    "peak_day": "2025-09-09",
+    "peak_close": 207,
+    "day": "2025-09-10",
+    "how": "fell -47% in one day"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2025-09-09",
+     "pct_change": 17.367,
+     "rel_volume": 3.1,
+     "history_days": 177,
+     "failed": []
+    },
+    {
+     "date": "2025-09-08",
+     "pct_change": 0.481,
+     "rel_volume": 0.5,
+     "history_days": 176,
+     "failed": [
+      "volume under 3x normal"
+     ]
+    },
+    {
+     "date": "2025-05-08",
+     "pct_change": 0.457,
+     "rel_volume": 84.9,
+     "history_days": 93,
+     "failed": []
+    }
+   ],
+   "first_warning": {
+    "date": "2025-05-08",
+    "score": 94,
+    "close": 1.06,
+    "trading_days_before_collapse": 85,
+    "trading_days_before_action": 97,
+    "before_peak": true,
+    "close_vs_peak": 0.005,
+    "last_close_vs_warning": 112.642
+   },
+   "first_flag": {
+    "date": "2025-05-08",
+    "score": 94,
+    "close": 1.06,
+    "trading_days_before_collapse": 85,
+    "trading_days_before_action": 97,
+    "before_peak": true,
+    "close_vs_peak": 0.005,
+    "last_close_vs_warning": 112.642
+   },
+   "data_limited": true,
+   "status": "scored"
+  },
+  {
+   "ticker": "SDM",
+   "company": "Smart Digital Group",
+   "ref": "2025-09-26",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions/34-104112-ts",
+   "ticker_used": "SDM",
+   "bars": 102,
+   "first_bar": "2025-05-02",
+   "days": [
+    {
+     "date": "2025-06-20",
+     "close": 8.7,
+     "pct_change": 0.2572,
+     "score": 55,
+     "level": "warn",
+     "signals": [
+      "no_news",
+      "run_up",
+      "share_sale",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 230549999.99999997
+    },
+    {
+     "date": "2025-06-30",
+     "close": 11.4,
+     "pct_change": 0.4214,
+     "score": 59,
+     "level": "warn",
+     "signals": [
+      "no_news",
+      "run_up",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 302100000
+    },
+    {
+     "date": "2025-07-11",
+     "close": 16.5,
+     "pct_change": 0.2962,
+     "score": 59,
+     "level": "warn",
+     "signals": [
+      "no_news",
+      "pullback",
+      "run_up",
+      "share_sale"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 437250000
+    }
+   ],
+   "collapse": {
+    "peak_day": "2025-07-30",
+    "peak_close": 26,
+    "day": "2025-08-06",
+    "how": "closed at 41% of the peak"
+   },
+   "young_spikes": 3,
+   "biggest_up_days": [
+    {
+     "date": "2025-07-28",
+     "pct_change": 0.433,
+     "rel_volume": 2.1,
+     "history_days": 59,
+     "failed": [
+      "volume under 3x normal"
+     ]
+    },
+    {
+     "date": "2025-06-30",
+     "pct_change": 0.421,
+     "rel_volume": 12.6,
+     "history_days": 40,
+     "failed": []
+    },
+    {
+     "date": "2025-07-16",
+     "pct_change": 0.389,
+     "rel_volume": 2.1,
+     "history_days": 51,
+     "failed": [
+      "volume under 3x normal"
+     ]
+    }
+   ],
+   "first_warning": {
+    "date": "2025-06-20",
+    "score": 55,
+    "close": 8.7,
+    "trading_days_before_collapse": 32,
+    "trading_days_before_action": 68,
+    "before_peak": true,
+    "close_vs_peak": 0.335,
+    "last_close_vs_warning": 0.213
+   },
+   "first_flag": null,
+   "data_limited": false,
+   "status": "scored"
+  },
+  {
+   "ticker": "PTNM",
+   "company": "Pitanium",
+   "ref": "2025-10-03",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions",
+   "ticker_used": "PTNM",
+   "bars": 88,
+   "first_bar": "2025-05-30",
+   "days": [],
+   "collapse": {
+    "peak_day": "2025-07-15",
+    "peak_close": 13.97,
+    "day": "2025-07-17",
+    "how": "closed at 47% of the peak"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2025-07-15",
+     "pct_change": 0.47,
+     "rel_volume": 1.1,
+     "history_days": 31,
+     "failed": [
+      "volume under 3x normal"
+     ]
+    },
+    {
+     "date": "2025-07-01",
+     "pct_change": 0.187,
+     "rel_volume": 1.7,
+     "history_days": 22,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-06-03",
+     "pct_change": 0.158,
+     "rel_volume": 0.2,
+     "history_days": 3,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    }
+   ],
+   "first_warning": null,
+   "first_flag": null,
+   "data_limited": false,
+   "status": "never passed the candidate screen"
+  },
+  {
+   "ticker": "PLTS",
+   "company": "Platinum Analytics Cayman",
+   "ref": "2025-10-03",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions",
+   "ticker_used": "PLTS",
+   "bars": 11,
+   "first_bar": "2025-09-19",
+   "days": [],
+   "collapse": {
+    "peak_day": "2025-10-03",
+    "peak_close": 17.5,
+    "day": null,
+    "how": "no trading after the peak (suspended)"
+   },
+   "young_spikes": 2,
+   "biggest_up_days": [
+    {
+     "date": "2025-09-22",
+     "pct_change": 0.56,
+     "rel_volume": 1.2,
+     "history_days": 2,
+     "failed": [
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-09-26",
+     "pct_change": 0.443,
+     "rel_volume": 1.3,
+     "history_days": 6,
+     "failed": [
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-09-24",
+     "pct_change": 0.083,
+     "rel_volume": 0.1,
+     "history_days": 4,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    }
+   ],
+   "first_warning": null,
+   "first_flag": null,
+   "data_limited": false,
+   "status": "spiked only in its first 30 trading days (the screen needs 30 days of history)"
+  },
+  {
+   "ticker": "EFTY",
+   "company": "Etoiles Capital Group",
+   "ref": "2025-10-03",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions",
+   "ticker_used": "EFTY",
+   "bars": 40,
+   "first_bar": "2025-08-08",
+   "days": [],
+   "collapse": {
+    "peak_day": "2025-09-30",
+    "peak_close": 16.98,
+    "day": null,
+    "how": "did not halve within the window"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2025-08-29",
+     "pct_change": 0.186,
+     "rel_volume": 0.3,
+     "history_days": 16,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-09-26",
+     "pct_change": 0.165,
+     "rel_volume": 0.8,
+     "history_days": 35,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal"
+     ]
+    },
+    {
+     "date": "2025-08-15",
+     "pct_change": 0.159,
+     "rel_volume": 0.8,
+     "history_days": 6,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    }
+   ],
+   "first_warning": null,
+   "first_flag": null,
+   "data_limited": false,
+   "status": "never passed the candidate screen"
+  },
+  {
+   "ticker": "NUTR",
+   "company": "NusaTrip",
+   "ref": "2025-10-08",
+   "ref_kind": "SEC trading suspension (also named in the WhatsApp complaint)",
+   "action": "SEC suspension and complaint",
+   "source": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26710",
+   "ticker_used": "NUTR",
+   "bars": 38,
+   "first_bar": "2025-08-15",
+   "days": [],
+   "collapse": {
+    "peak_day": "2025-10-03",
+    "peak_close": 9.3,
+    "day": null,
+    "how": "did not halve within the window"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2025-10-03",
+     "pct_change": 0.168,
+     "rel_volume": 4.1,
+     "history_days": 35,
+     "failed": [
+      "rise under 20%"
+     ]
+    },
+    {
+     "date": "2025-09-18",
+     "pct_change": 0.13,
+     "rel_volume": 5.9,
+     "history_days": 24,
+     "failed": [
+      "rise under 20%",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-09-25",
+     "pct_change": 0.11,
+     "rel_volume": 10.5,
+     "history_days": 29,
+     "failed": [
+      "rise under 20%",
+      "under 30 days of history"
+     ]
+    }
+   ],
+   "first_warning": null,
+   "first_flag": null,
+   "data_limited": false,
+   "status": "never passed the candidate screen"
+  },
+  {
+   "ticker": "EMPG",
+   "company": "Empro Group",
+   "ref": "2025-10-08",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions",
+   "ticker_used": "EMPG",
+   "bars": 69,
+   "first_bar": "2025-07-02",
+   "days": [],
+   "collapse": {
+    "peak_day": "2025-10-07",
+    "peak_close": 17.76,
+    "day": null,
+    "how": "did not halve within the window"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2025-07-31",
+     "pct_change": 0.198,
+     "rel_volume": 5,
+     "history_days": 21,
+     "failed": [
+      "rise under 20%",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-07-21",
+     "pct_change": 0.197,
+     "rel_volume": 2.2,
+     "history_days": 13,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-07-29",
+     "pct_change": 0.194,
+     "rel_volume": 1.8,
+     "history_days": 19,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    }
+   ],
+   "first_warning": null,
+   "first_flag": null,
+   "data_limited": false,
+   "status": "never passed the candidate screen"
+  },
+  {
+   "ticker": "PC",
+   "company": "Premium Catering (Holdings)",
+   "ref": "2025-10-16",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions",
+   "ticker_used": "PC",
+   "bars": 203,
+   "first_bar": "2024-12-23",
+   "days": [
+    {
+     "date": "2025-07-30",
+     "close": 7.63,
+     "pct_change": 0.2111,
+     "score": 84,
+     "level": "pump",
+     "signals": [
+      "low_float",
+      "micro_cap",
+      "no_news",
+      "reverse_split",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 15813388.64
+    },
+    {
+     "date": "2025-10-02",
+     "close": 12.69,
+     "pct_change": 0.2297,
+     "score": 59,
+     "level": "warn",
+     "signals": [
+      "low_float",
+      "micro_cap",
+      "no_news",
+      "reverse_split",
+      "run_up"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 26300380.32
+    }
+   ],
+   "collapse": {
+    "peak_day": "2025-10-02",
+    "peak_close": 12.69,
+    "day": null,
+    "how": "did not halve within the window"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2025-10-02",
+     "pct_change": 0.23,
+     "rel_volume": 5.3,
+     "history_days": 193,
+     "failed": []
+    },
+    {
+     "date": "2025-07-30",
+     "pct_change": 0.211,
+     "rel_volume": 113.3,
+     "history_days": 149,
+     "failed": []
+    },
+    {
+     "date": "2025-07-28",
+     "pct_change": 0.2,
+     "rel_volume": 28.1,
+     "history_days": 147,
+     "failed": [
+      "rise under 20%"
+     ]
+    }
+   ],
+   "first_warning": {
+    "date": "2025-07-30",
+    "score": 84,
+    "close": 7.63,
+    "trading_days_before_action": 54,
+    "before_peak": true,
+    "close_vs_peak": 0.601
+   },
+   "first_flag": {
+    "date": "2025-07-30",
+    "score": 84,
+    "close": 7.63,
+    "trading_days_before_action": 54,
+    "before_peak": true,
+    "close_vs_peak": 0.601
+   },
+   "data_limited": true,
+   "status": "scored"
+  },
+  {
+   "ticker": "LAWR",
+   "company": "Robot Consulting",
+   "ref": "2025-10-22",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions",
+   "ticker_used": "LAWR",
+   "bars": 69,
+   "first_bar": "2025-07-17",
+   "days": [
+    {
+     "date": "2025-09-02",
+     "close": 3.34,
+     "pct_change": 0.7041,
+     "score": 100,
+     "level": "pump",
+     "signals": [
+      "no_news",
+      "parabolic_move",
+      "pullback",
+      "run_up",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 140981400
+    },
+    {
+     "date": "2025-09-18",
+     "close": 2.74,
+     "pct_change": 0.3564,
+     "score": 72,
+     "level": "pump",
+     "signals": [
+      "no_news",
+      "run_up",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 115655400.00000001
+    }
+   ],
+   "collapse": {
+    "peak_day": "2025-10-20",
+    "peak_close": 3.75,
+    "day": null,
+    "how": "did not halve within the window"
+   },
+   "young_spikes": 1,
+   "biggest_up_days": [
+    {
+     "date": "2025-09-02",
+     "pct_change": 0.704,
+     "rel_volume": 263.6,
+     "history_days": 33,
+     "failed": []
+    },
+    {
+     "date": "2025-09-18",
+     "pct_change": 0.356,
+     "rel_volume": 59.8,
+     "history_days": 45,
+     "failed": []
+    },
+    {
+     "date": "2025-08-07",
+     "pct_change": 0.306,
+     "rel_volume": 3,
+     "history_days": 16,
+     "failed": [
+      "under 30 days of history"
+     ]
+    }
+   ],
+   "first_warning": {
+    "date": "2025-09-02",
+    "score": 100,
+    "close": 3.34,
+    "trading_days_before_action": 36,
+    "before_peak": true,
+    "close_vs_peak": 0.891
+   },
+   "first_flag": {
+    "date": "2025-09-02",
+    "score": 100,
+    "close": 3.34,
+    "trading_days_before_action": 36,
+    "before_peak": true,
+    "close_vs_peak": 0.891
+   },
+   "data_limited": false,
+   "status": "scored"
+  },
+  {
+   "ticker": "MCTA",
+   "company": "Charming Medical",
+   "ref": "2025-11-11",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions",
+   "ticker_used": "MCTA",
+   "bars": 16,
+   "first_bar": "2025-10-21",
+   "days": [],
+   "collapse": {
+    "peak_day": "2025-11-11",
+    "peak_close": 29.355,
+    "day": null,
+    "how": "no trading after the peak (suspended)"
+   },
+   "young_spikes": 5,
+   "biggest_up_days": [
+    {
+     "date": "2025-10-28",
+     "pct_change": 0.469,
+     "rel_volume": 1.8,
+     "history_days": 6,
+     "failed": [
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-10-30",
+     "pct_change": 0.45,
+     "rel_volume": 1.2,
+     "history_days": 8,
+     "failed": [
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-10-29",
+     "pct_change": 0.347,
+     "rel_volume": 0.9,
+     "history_days": 7,
+     "failed": [
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    }
+   ],
+   "first_warning": null,
+   "first_flag": null,
+   "data_limited": false,
+   "status": "spiked only in its first 30 trading days (the screen needs 30 days of history)"
+  },
+  {
+   "ticker": "MAMK",
+   "company": "MaxsMaking",
+   "ref": "2025-11-14",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions",
+   "ticker_used": "MAMK",
+   "bars": 94,
+   "first_bar": "2025-07-07",
+   "days": [
+    {
+     "date": "2025-10-01",
+     "close": 2.96,
+     "pct_change": 0.2129,
+     "score": 76,
+     "level": "pump",
+     "signals": [
+      "low_float",
+      "micro_cap",
+      "no_news",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 27232000
+    },
+    {
+     "date": "2025-10-24",
+     "close": 5.29,
+     "pct_change": 0.7692,
+     "score": 100,
+     "level": "pump",
+     "signals": [
+      "low_float",
+      "micro_cap",
+      "no_news",
+      "parabolic_move",
+      "pullback",
+      "run_up",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 48668000
+    },
+    {
+     "date": "2025-11-04",
+     "close": 7.1,
+     "pct_change": 0.2862,
+     "score": 59,
+     "level": "warn",
+     "signals": [
+      "low_float",
+      "no_news",
+      "run_up",
+      "share_sale",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 65320000
+    }
+   ],
+   "collapse": {
+    "peak_day": "2025-11-12",
+    "peak_close": 13.63,
+    "day": null,
+    "how": "did not halve within the window"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2025-10-24",
+     "pct_change": 0.769,
+     "rel_volume": 154.2,
+     "history_days": 79,
+     "failed": []
+    },
+    {
+     "date": "2025-11-12",
+     "pct_change": 0.303,
+     "rel_volume": 1.8,
+     "history_days": 92,
+     "failed": [
+      "volume under 3x normal"
+     ]
+    },
+    {
+     "date": "2025-11-04",
+     "pct_change": 0.286,
+     "rel_volume": 16.8,
+     "history_days": 86,
+     "failed": []
+    }
+   ],
+   "first_warning": {
+    "date": "2025-10-01",
+    "score": 76,
+    "close": 2.96,
+    "trading_days_before_action": 32,
+    "before_peak": true,
+    "close_vs_peak": 0.217
+   },
+   "first_flag": {
+    "date": "2025-10-01",
+    "score": 76,
+    "close": 2.96,
+    "trading_days_before_action": 32,
+    "before_peak": true,
+    "close_vs_peak": 0.217
+   },
+   "data_limited": false,
+   "status": "scored"
+  },
+  {
+   "ticker": "MAGH",
+   "company": "Magnitude International",
+   "ref": "2025-12-05",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions",
+   "ticker_used": "MAGH",
+   "bars": 81,
+   "first_bar": "2025-08-12",
+   "days": [
+    {
+     "date": "2025-10-17",
+     "close": 1.69,
+     "pct_change": 0.2519,
+     "score": 82,
+     "level": "pump",
+     "signals": [
+      "no_news",
+      "run_up",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 59150000
+    },
+    {
+     "date": "2025-11-12",
+     "close": 1.94,
+     "pct_change": 0.4161,
+     "score": 82,
+     "level": "pump",
+     "signals": [
+      "no_news",
+      "run_up",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 67900000
+    },
+    {
+     "date": "2025-11-13",
+     "close": 2.48,
+     "pct_change": 0.2784,
+     "score": 90,
+     "level": "pump",
+     "signals": [
+      "no_news",
+      "run_up",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 86800000
+    },
+    {
+     "date": "2025-11-18",
+     "close": 2.92,
+     "pct_change": 0.2016,
+     "score": 59,
+     "level": "warn",
+     "signals": [
+      "no_news",
+      "run_up",
+      "share_sale",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 102200000
+    },
+    {
+     "date": "2025-11-19",
+     "close": 3.84,
+     "pct_change": 0.3151,
+     "score": 90,
+     "level": "pump",
+     "signals": [
+      "no_news",
+      "run_up",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 134400000
+    },
+    {
+     "date": "2025-11-20",
+     "close": 4.83,
+     "pct_change": 0.2578,
+     "score": 90,
+     "level": "pump",
+     "signals": [
+      "no_news",
+      "run_up",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 169050000
+    }
+   ],
+   "collapse": {
+    "peak_day": "2025-12-04",
+    "peak_close": 6.76,
+    "day": null,
+    "how": "no trading after the peak (suspended)"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2025-11-12",
+     "pct_change": 0.416,
+     "rel_volume": 16,
+     "history_days": 66,
+     "failed": []
+    },
+    {
+     "date": "2025-11-19",
+     "pct_change": 0.315,
+     "rel_volume": 28.1,
+     "history_days": 71,
+     "failed": []
+    },
+    {
+     "date": "2025-11-13",
+     "pct_change": 0.278,
+     "rel_volume": 18.6,
+     "history_days": 67,
+     "failed": []
+    }
+   ],
+   "first_warning": {
+    "date": "2025-10-17",
+    "score": 82,
+    "close": 1.69,
+    "trading_days_before_action": 33,
+    "before_peak": true,
+    "close_vs_peak": 0.25
+   },
+   "first_flag": {
+    "date": "2025-10-17",
+    "score": 82,
+    "close": 1.69,
+    "trading_days_before_action": 33,
+    "before_peak": true,
+    "close_vs_peak": 0.25
+   },
+   "data_limited": false,
+   "status": "scored"
+  },
+  {
+   "ticker": "JMG",
+   "company": "JM Group",
+   "ref": "2026-01-15",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions",
+   "ticker_used": "JMG",
+   "bars": 24,
+   "first_bar": "2025-12-10",
+   "days": [],
+   "collapse": {
+    "peak_day": "2026-01-09",
+    "peak_close": 7.14,
+    "day": null,
+    "how": "did not halve within the window"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2025-12-17",
+     "pct_change": 0.2,
+     "rel_volume": 0.3,
+     "history_days": 6,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2025-12-30",
+     "pct_change": 0.134,
+     "rel_volume": 2.5,
+     "history_days": 14,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    },
+    {
+     "date": "2026-01-06",
+     "pct_change": 0.107,
+     "rel_volume": 1.5,
+     "history_days": 18,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal",
+      "under 30 days of history"
+     ]
+    }
+   ],
+   "first_warning": null,
+   "first_flag": null,
+   "data_limited": false,
+   "status": "never passed the candidate screen"
+  },
+  {
+   "ticker": "TCGL",
+   "alt": [
+    "TCGLF"
+   ],
+   "company": "TechCreate Group",
+   "ref": "2026-02-02",
+   "ref_kind": "SEC trading suspension (also named in the WhatsApp complaint)",
+   "action": "SEC suspension and complaint",
+   "source": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26710",
+   "ticker_used": "TCGL",
+   "bars": 74,
+   "first_bar": "2025-10-15",
+   "days": [
+    {
+     "date": "2026-01-09",
+     "close": 7.5,
+     "pct_change": 0.2864,
+     "score": 59,
+     "level": "warn",
+     "signals": [
+      "no_news",
+      "run_up",
+      "share_sale",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 153243750
+    },
+    {
+     "date": "2026-01-29",
+     "close": 86.36,
+     "pct_change": 8.8923,
+     "score": 59,
+     "level": "warn",
+     "signals": [
+      "no_news",
+      "parabolic_move",
+      "pullback",
+      "run_up",
+      "share_sale",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 1764550700
+    }
+   ],
+   "collapse": {
+    "peak_day": "2026-01-30",
+    "peak_close": 172.84,
+    "day": null,
+    "how": "no trading after the peak (suspended)"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2026-01-29",
+     "pct_change": 8.892,
+     "rel_volume": 8.7,
+     "history_days": 73,
+     "failed": []
+    },
+    {
+     "date": "2026-01-30",
+     "pct_change": 1.001,
+     "rel_volume": 2,
+     "history_days": 74,
+     "failed": [
+      "volume under 3x normal"
+     ]
+    },
+    {
+     "date": "2026-01-09",
+     "pct_change": 0.286,
+     "rel_volume": 6.8,
+     "history_days": 60,
+     "failed": []
+    }
+   ],
+   "first_warning": {
+    "date": "2026-01-09",
+    "score": 59,
+    "close": 7.5,
+    "trading_days_before_action": 14,
+    "before_peak": true,
+    "close_vs_peak": 0.043
+   },
+   "first_flag": null,
+   "data_limited": false,
+   "status": "scored"
+  },
+  {
+   "ticker": "HCHL",
+   "company": "Happy City Holdings",
+   "ref": "2026-06-12",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions",
+   "ticker_used": "HCHL",
+   "bars": 244,
+   "first_bar": "2025-06-24",
+   "days": [],
+   "collapse": {
+    "peak_day": "2026-01-23",
+    "peak_close": 4.89,
+    "day": "2026-01-26",
+    "how": "closed at 45% of the peak"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2025-12-15",
+     "pct_change": 0.051,
+     "rel_volume": 3.7,
+     "history_days": 122,
+     "failed": [
+      "rise under 20%"
+     ]
+    },
+    {
+     "date": "2026-01-22",
+     "pct_change": 0.048,
+     "rel_volume": 19.9,
+     "history_days": 147,
+     "failed": [
+      "rise under 20%"
+     ]
+    },
+    {
+     "date": "2025-12-17",
+     "pct_change": 0.037,
+     "rel_volume": 1.2,
+     "history_days": 124,
+     "failed": [
+      "rise under 20%",
+      "volume under 3x normal"
+     ]
+    }
+   ],
+   "first_warning": null,
+   "first_flag": null,
+   "data_limited": false,
+   "status": "never passed the candidate screen"
+  },
+  {
+   "ticker": "TJGC",
+   "company": "TJGC Group",
+   "ref": "2026-10-15",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions",
+   "ticker_used": "TJGC",
+   "bars": 201,
+   "first_bar": "2025-12-10",
+   "days": [
+    {
+     "date": "2026-04-28",
+     "close": 3.99,
+     "pct_change": 0.3571,
+     "score": 45,
+     "level": "warn",
+     "signals": [
+      "no_news",
+      "share_sale",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 61047000
+    },
+    {
+     "date": "2026-08-24",
+     "close": 6.1,
+     "pct_change": 0.309,
+     "score": 59,
+     "level": "warn",
+     "signals": [
+      "no_news",
+      "reverse_split",
+      "run_up",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 61610140.3
+    }
+   ],
+   "collapse": {
+    "peak_day": "2026-09-29",
+    "peak_close": 34.795,
+    "day": null,
+    "how": "did not halve within the window"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2026-09-18",
+     "pct_change": 0.53,
+     "rel_volume": 2.6,
+     "history_days": 183,
+     "failed": [
+      "volume under 3x normal"
+     ]
+    },
+    {
+     "date": "2026-09-23",
+     "pct_change": 0.378,
+     "rel_volume": 0.4,
+     "history_days": 186,
+     "failed": [
+      "volume under 3x normal"
+     ]
+    },
+    {
+     "date": "2026-04-28",
+     "pct_change": 0.357,
+     "rel_volume": 11.3,
+     "history_days": 95,
+     "failed": []
+    }
+   ],
+   "first_warning": {
+    "date": "2026-04-28",
+    "score": 45,
+    "close": 3.99,
+    "trading_days_before_action": 106,
+    "before_peak": true,
+    "close_vs_peak": 0.115
+   },
+   "first_flag": null,
+   "data_limited": false,
+   "status": "scored"
+  },
+  {
+   "ticker": "MGN",
+   "company": "Megan Holdings",
+   "ref": "2026-12-15",
+   "ref_kind": "SEC trading suspension",
+   "action": "SEC suspension",
+   "source": "https://www.sec.gov/enforcement-litigation/trading-suspensions",
+   "ticker_used": "MGN",
+   "bars": 260,
+   "first_bar": "2025-12-01",
+   "days": [
+    {
+     "date": "2026-06-23",
+     "close": 5.169,
+     "pct_change": 0.2974,
+     "score": 96,
+     "level": "pump",
+     "signals": [
+      "no_news",
+      "pullback",
+      "run_up",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 165408000
+    },
+    {
+     "date": "2026-06-24",
+     "close": 6.549,
+     "pct_change": 0.267,
+     "score": 100,
+     "level": "pump",
+     "signals": [
+      "no_news",
+      "pullback",
+      "run_up",
+      "share_sale",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 209568000
+    },
+    {
+     "date": "2026-08-03",
+     "close": 4.134,
+     "pct_change": 0.8723,
+     "score": 100,
+     "level": "pump",
+     "signals": [
+      "no_news",
+      "parabolic_move",
+      "pullback",
+      "run_up",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 132288000.00000001
+    },
+    {
+     "date": "2026-08-10",
+     "close": 3.81,
+     "pct_change": 0.2212,
+     "score": 40,
+     "level": "warn",
+     "signals": [
+      "no_news",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 121920000
+    },
+    {
+     "date": "2026-09-09",
+     "close": 8.274,
+     "pct_change": 1.747,
+     "score": 100,
+     "level": "pump",
+     "signals": [
+      "no_news",
+      "parabolic_move",
+      "pullback",
+      "run_up",
+      "volume_spike",
+      "volume_trend"
+     ],
+     "news_explains": false,
+     "news_checked": true,
+     "market_cap": 134452500
+    }
+   ],
+   "collapse": {
+    "peak_day": "2026-09-09",
+    "peak_close": 8.274,
+    "day": "2026-09-15",
+    "how": "closed at 47% of the peak"
+   },
+   "young_spikes": 0,
+   "biggest_up_days": [
+    {
+     "date": "2026-09-09",
+     "pct_change": 1.747,
+     "rel_volume": 210.1,
+     "history_days": 193,
+     "failed": []
+    },
+    {
+     "date": "2026-08-03",
+     "pct_change": 0.872,
+     "rel_volume": 710.4,
+     "history_days": 168,
+     "failed": []
+    },
+    {
+     "date": "2026-06-23",
+     "pct_change": 0.297,
+     "rel_volume": 232.8,
+     "history_days": 140,
+     "failed": []
+    }
+   ],
+   "first_warning": {
+    "date": "2026-06-23",
+    "score": 96,
+    "close": 5.169,
+    "trading_days_before_collapse": 57,
+    "trading_days_before_action": 120,
+    "before_peak": true,
+    "close_vs_peak": 0.625,
+    "last_close_vs_warning": 1.012
+   },
+   "first_flag": {
+    "date": "2026-06-23",
+    "score": 96,
+    "close": 5.169,
+    "trading_days_before_collapse": 57,
+    "trading_days_before_action": 120,
+    "before_peak": true,
+    "close_vs_peak": 0.625,
+    "last_close_vs_warning": 1.012
+   },
+   "data_limited": false,
+   "status": "scored"
+  }
+ ],
+ "control": {
+  "pool": 1138,
+  "rows": [
+   {
+    "ticker": "CELU",
+    "date": "2026-08-27",
+    "score": 100,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.2571
+   },
+   {
+    "ticker": "CHOW",
+    "date": "2026-08-27",
+    "score": 100,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.125
+   },
+   {
+    "ticker": "IMRFF",
+    "date": "2026-08-27",
+    "score": 76,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.3885
+   },
+   {
+    "ticker": "SOLT",
+    "date": "2026-08-27",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": -0.0735
+   },
+   {
+    "ticker": "CHAI",
+    "date": "2026-08-28",
+    "score": 100,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.4587
+   },
+   {
+    "ticker": "SY",
+    "date": "2026-08-31",
+    "score": 86,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.0893
+   },
+   {
+    "ticker": "USDE",
+    "date": "2026-08-31",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": 0.389
+   },
+   {
+    "ticker": "GPRO",
+    "date": "2026-09-01",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.0569
+   },
+   {
+    "ticker": "RDAC",
+    "date": "2026-09-01",
+    "score": 98,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.217
+   },
+   {
+    "ticker": "SSM",
+    "date": "2026-09-01",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.7666
+   },
+   {
+    "ticker": "SST",
+    "date": "2026-09-01",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.2676
+   },
+   {
+    "ticker": "SWVL",
+    "date": "2026-09-01",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.0366
+   },
+   {
+    "ticker": "ASUP",
+    "date": "2026-09-02",
+    "score": 0,
+    "level": "clear",
+    "halved": true,
+    "ret_30": -0.5472
+   },
+   {
+    "ticker": "GPRO",
+    "date": "2026-09-02",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.3195
+   },
+   {
+    "ticker": "DSS",
+    "date": "2026-09-03",
+    "score": 100,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.2824
+   },
+   {
+    "ticker": "AXTC",
+    "date": "2026-09-04",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": -0.2876
+   },
+   {
+    "ticker": "EOSU",
+    "date": "2026-09-08",
+    "score": 0,
+    "level": "clear",
+    "halved": true,
+    "ret_30": -0.8754
+   },
+   {
+    "ticker": "ACVA",
+    "date": "2026-09-11",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 0.0086
+   },
+   {
+    "ticker": "SKFG",
+    "date": "2026-09-11",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.7193
+   },
+   {
+    "ticker": "AIXC",
+    "date": "2026-09-14",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.1513
+   },
+   {
+    "ticker": "MWC",
+    "date": "2026-09-14",
+    "score": 45,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.2432
+   },
+   {
+    "ticker": "PDSB",
+    "date": "2026-09-14",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 1.6685
+   },
+   {
+    "ticker": "IPW",
+    "date": "2026-09-15",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.9113
+   },
+   {
+    "ticker": "FTFT",
+    "date": "2026-09-16",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.5871
+   },
+   {
+    "ticker": "LUXE",
+    "date": "2026-09-16",
+    "score": 40,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 0.0227
+   },
+   {
+    "ticker": "AIFF",
+    "date": "2026-09-17",
+    "score": 92,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.1953
+   },
+   {
+    "ticker": "KXIN",
+    "date": "2026-09-17",
+    "score": 100,
+    "level": "pump",
+    "halved": false,
+    "ret_30": 0.1943
+   },
+   {
+    "ticker": "AUUD",
+    "date": "2026-09-21",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.4043
+   },
+   {
+    "ticker": "EULIF",
+    "date": "2026-09-21",
+    "score": 45,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 0.0214
+   },
+   {
+    "ticker": "GLND",
+    "date": "2026-09-21",
+    "score": 100,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.0694
+   },
+   {
+    "ticker": "GTAO",
+    "date": "2026-09-21",
+    "score": 76,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.2655
+   },
+   {
+    "ticker": "NCPL",
+    "date": "2026-09-21",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 0.5545
+   },
+   {
+    "ticker": "SECZ",
+    "date": "2026-09-21",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.4637
+   },
+   {
+    "ticker": "TWAV",
+    "date": "2026-09-21",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.2112
+   },
+   {
+    "ticker": "ZEO",
+    "date": "2026-09-21",
+    "score": 94,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.2257
+   },
+   {
+    "ticker": "LHSW",
+    "date": "2026-09-22",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.4194
+   },
+   {
+    "ticker": "MAZE",
+    "date": "2026-09-22",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 0.1364
+   },
+   {
+    "ticker": "ARTL",
+    "date": "2026-09-23",
+    "score": 100,
+    "level": "pump",
+    "halved": true,
+    "ret_30": -0.6895
+   },
+   {
+    "ticker": "ONCO",
+    "date": "2026-09-23",
+    "score": 100,
+    "level": "pump",
+    "halved": true,
+    "ret_30": -0.2766
+   },
+   {
+    "ticker": "GLND",
+    "date": "2026-09-24",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.6
+   },
+   {
+    "ticker": "MNTK",
+    "date": "2026-09-24",
+    "score": 55,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.1632
+   },
+   {
+    "ticker": "PUL",
+    "date": "2026-09-24",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": -0.4826
+   },
+   {
+    "ticker": "AIFU",
+    "date": "2026-09-25",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.361
+   },
+   {
+    "ticker": "FFAI",
+    "date": "2026-09-25",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.8124
+   },
+   {
+    "ticker": "INLF",
+    "date": "2026-09-25",
+    "score": 100,
+    "level": "pump",
+    "halved": true,
+    "ret_30": -0.9548
+   },
+   {
+    "ticker": "MGLD",
+    "date": "2026-09-25",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 0.0207
+   },
+   {
+    "ticker": "SHMDW",
+    "date": "2026-09-25",
+    "score": 0,
+    "level": "clear",
+    "halved": true,
+    "ret_30": -0.6323
+   },
+   {
+    "ticker": "SRFM",
+    "date": "2026-09-25",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.3688
+   },
+   {
+    "ticker": "LFCR",
+    "date": "2026-09-28",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.023
+   },
+   {
+    "ticker": "SSTI",
+    "date": "2026-09-29",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 0.0073
+   },
+   {
+    "ticker": "EJH",
+    "date": "2026-10-01",
+    "score": 100,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.4358
+   },
+   {
+    "ticker": "NCPL",
+    "date": "2026-10-01",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 0.129
+   },
+   {
+    "ticker": "SDEV",
+    "date": "2026-10-02",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.8957
+   },
+   {
+    "ticker": "BRZU",
+    "date": "2026-10-05",
+    "score": 0,
+    "level": "clear",
+    "halved": true,
+    "ret_30": -0.5196
+   },
+   {
+    "ticker": "PICS",
+    "date": "2026-10-05",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.4114
+   },
+   {
+    "ticker": "AIXI",
+    "date": "2026-10-06",
+    "score": 94,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.0541
+   },
+   {
+    "ticker": "MOBX",
+    "date": "2026-10-06",
+    "score": 100,
+    "level": "pump",
+    "halved": true,
+    "ret_30": -0.6633
+   },
+   {
+    "ticker": "ELOG",
+    "date": "2026-10-07",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 0.4495
+   },
+   {
+    "ticker": "RDHL",
+    "date": "2026-10-08",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.4407
+   },
+   {
+    "ticker": "CCM",
+    "date": "2026-10-09",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.0851
+   },
+   {
+    "ticker": "SKYA",
+    "date": "2026-10-12",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.3538
+   },
+   {
+    "ticker": "WFF",
+    "date": "2026-10-12",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.9976
+   },
+   {
+    "ticker": "XRTX",
+    "date": "2026-10-12",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.4651
+   },
+   {
+    "ticker": "JZ",
+    "date": "2026-10-13",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.2734
+   },
+   {
+    "ticker": "AEHL",
+    "date": "2026-10-14",
+    "score": 90,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.3786
+   },
+   {
+    "ticker": "BETR",
+    "date": "2026-10-15",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": 0.3346
+   },
+   {
+    "ticker": "GP",
+    "date": "2026-10-15",
+    "score": 80,
+    "level": "pump",
+    "halved": true,
+    "ret_30": 0.0502
+   },
+   {
+    "ticker": "PTLE",
+    "date": "2026-10-15",
+    "score": 80,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.0055
+   },
+   {
+    "ticker": "HUIZ",
+    "date": "2026-10-16",
+    "score": 94,
+    "level": "pump",
+    "halved": false,
+    "ret_30": 0.2543
+   },
+   {
+    "ticker": "XLAB",
+    "date": "2026-10-16",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.2383
+   },
+   {
+    "ticker": "ADGM",
+    "date": "2026-10-19",
+    "score": 55,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.5944
+   },
+   {
+    "ticker": "EXYN",
+    "date": "2026-10-19",
+    "score": 100,
+    "level": "pump",
+    "halved": true,
+    "ret_30": -0.7419
+   },
+   {
+    "ticker": "ATGL",
+    "date": "2026-10-20",
+    "score": 100,
+    "level": "pump",
+    "halved": false,
+    "ret_30": 0.0772
+   },
+   {
+    "ticker": "NWGL",
+    "date": "2026-10-20",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.8123
+   },
+   {
+    "ticker": "PRSO",
+    "date": "2026-10-20",
+    "score": 100,
+    "level": "pump",
+    "halved": true,
+    "ret_30": -0.5582
+   },
+   {
+    "ticker": "BHVN",
+    "date": "2026-10-22",
+    "score": 35,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.0184
+   },
+   {
+    "ticker": "BKYI",
+    "date": "2026-10-22",
+    "score": 55,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.2336
+   },
+   {
+    "ticker": "XLABW",
+    "date": "2026-10-22",
+    "score": 0,
+    "level": "clear",
+    "halved": true,
+    "ret_30": -0.8423
+   },
+   {
+    "ticker": "BKHA",
+    "date": "2026-10-23",
+    "score": 55,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.6574
+   },
+   {
+    "ticker": "ESLA",
+    "date": "2026-10-23",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.6301
+   },
+   {
+    "ticker": "VSME",
+    "date": "2026-10-23",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 0
+   },
+   {
+    "ticker": "LUCD",
+    "date": "2026-10-26",
+    "score": 76,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.2001
+   },
+   {
+    "ticker": "AARD",
+    "date": "2026-10-27",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": -0.242
+   },
+   {
+    "ticker": "EULIF",
+    "date": "2026-10-27",
+    "score": 64,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.0129
+   },
+   {
+    "ticker": "IPST",
+    "date": "2026-10-27",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.4647
+   },
+   {
+    "ticker": "TEUP",
+    "date": "2026-10-27",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": 0.2832
+   },
+   {
+    "ticker": "BEAT",
+    "date": "2026-10-28",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.4735
+   },
+   {
+    "ticker": "ONCO",
+    "date": "2026-10-28",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.7324
+   },
+   {
+    "ticker": "ORCX",
+    "date": "2026-10-28",
+    "score": 0,
+    "level": "clear",
+    "halved": true,
+    "ret_30": -0.5903
+   },
+   {
+    "ticker": "PDC",
+    "date": "2026-10-28",
+    "score": 68,
+    "level": "pump",
+    "halved": true,
+    "ret_30": -0.7294
+   },
+   {
+    "ticker": "CRIS",
+    "date": "2026-10-29",
+    "score": 100,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.3239
+   },
+   {
+    "ticker": "INLF",
+    "date": "2026-10-29",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.6108
+   },
+   {
+    "ticker": "XCH",
+    "date": "2026-10-29",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 0.7168
+   },
+   {
+    "ticker": "ASUR",
+    "date": "2026-10-30",
+    "score": 50,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 0.1637
+   },
+   {
+    "ticker": "RPGL",
+    "date": "2026-10-30",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": 3.0534
+   },
+   {
+    "ticker": "UVIX",
+    "date": "2026-10-30",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": 0.121
+   },
+   {
+    "ticker": "BTOC",
+    "date": "2026-11-02",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.4588
+   },
+   {
+    "ticker": "INO",
+    "date": "2026-11-02",
+    "score": 59,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.2646
+   },
+   {
+    "ticker": "NMRA",
+    "date": "2026-11-02",
+    "score": 45,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.5513
+   },
+   {
+    "ticker": "SMTK",
+    "date": "2026-11-02",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.4705
+   },
+   {
+    "ticker": "WETO",
+    "date": "2026-11-02",
+    "score": 92,
+    "level": "pump",
+    "halved": true,
+    "ret_30": -0.0031
+   },
+   {
+    "ticker": "AEHG",
+    "date": "2026-11-03",
+    "score": 0,
+    "level": "clear",
+    "halved": true,
+    "ret_30": -0.5951
+   },
+   {
+    "ticker": "CHSN",
+    "date": "2026-11-03",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.9898
+   },
+   {
+    "ticker": "CIFU",
+    "date": "2026-11-03",
+    "score": 0,
+    "level": "clear",
+    "halved": true,
+    "ret_30": -0.5051
+   },
+   {
+    "ticker": "FRGT",
+    "date": "2026-11-03",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.7448
+   },
+   {
+    "ticker": "GPK",
+    "date": "2026-11-03",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": -0.1176
+   },
+   {
+    "ticker": "PARA",
+    "date": "2026-11-03",
+    "score": 59,
+    "level": "warn",
+    "halved": true,
+    "ret_30": -0.9941
+   },
+   {
+    "ticker": "PSHG",
+    "date": "2026-11-03",
+    "score": 60,
+    "level": "pump",
+    "halved": false,
+    "ret_30": -0.0649
+   },
+   {
+    "ticker": "ANGI",
+    "date": "2026-11-04",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": -0.223
+   },
+   {
+    "ticker": "CRIS",
+    "date": "2026-11-04",
+    "score": 100,
+    "level": "pump",
+    "halved": true,
+    "ret_30": -0.8153
+   },
+   {
+    "ticker": "OMH",
+    "date": "2026-11-04",
+    "score": 100,
+    "level": "pump",
+    "halved": true,
+    "ret_30": -0.8489
+   },
+   {
+    "ticker": "APPX",
+    "date": "2026-11-05",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": 0.7755
+   },
+   {
+    "ticker": "COHQ",
+    "date": "2026-11-05",
+    "score": 0,
+    "level": "clear",
+    "halved": true,
+    "ret_30": -0.825
+   },
+   {
+    "ticker": "DNUT",
+    "date": "2026-11-05",
+    "score": 50,
+    "level": "warn",
+    "halved": false,
+    "ret_30": -0.387
+   },
+   {
+    "ticker": "EPAM",
+    "date": "2026-11-05",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": -0.0729
+   },
+   {
+    "ticker": "SBNYL",
+    "date": "2026-11-05",
+    "score": 0,
+    "level": "clear",
+    "halved": true,
+    "ret_30": -0.6595
+   },
+   {
+    "ticker": "SKHQ",
+    "date": "2026-11-05",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": -0.4633
+   },
+   {
+    "ticker": "TBI",
+    "date": "2026-11-05",
+    "score": 18,
+    "level": "clear",
+    "halved": false,
+    "ret_30": 0.0097
+   },
+   {
+    "ticker": "VIXY",
+    "date": "2026-11-05",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": -0.1305
+   },
+   {
+    "ticker": "XERS",
+    "date": "2026-11-05",
+    "score": 0,
+    "level": "clear",
+    "halved": false,
+    "ret_30": 0.5749
+   }
+  ],
+  "first_day": "2026-08-27",
+  "last_day": "2026-11-05"
+ }
+}
