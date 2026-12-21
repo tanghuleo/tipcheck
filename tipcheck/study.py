@@ -232,6 +232,7 @@ def run_case(case: dict, md, detector: Detector, tmpdir: Path) -> dict:  # noqa:
     eng.dispose()
 
     out["young_spikes"] = young_spikes
+    out["biggest_up_days"] = biggest_up_days(bars, first_day, deadline)
     trade_days = [b.date for b in bars]
     idx = {d: i for i, d in enumerate(trade_days)}
 
@@ -255,13 +256,43 @@ def run_case(case: dict, md, detector: Detector, tmpdir: Path) -> dict:  # noqa:
 
     out["first_warning"] = first(WARN_THRESHOLD)
     out["first_flag"] = first(FLAG_THRESHOLD)
+    clamped = start > ref - timedelta(days=LOOKBACK_DAYS + HISTORY_PAD_DAYS)
+    out["data_limited"] = clamped and (bars[0].date - start).days < 7
     if out["days"]:
         out["status"] = "scored"
+    elif young_spikes and out["data_limited"]:
+        out["status"] = "not testable: the free plan's two years of prices start too close to the run-up"
     elif young_spikes:
         out["status"] = "spiked only in its first 30 trading days (the screen needs 30 days of history)"
     else:
         out["status"] = "never passed the candidate screen"
     return out
+
+
+def biggest_up_days(bars: list[Bar], start: date, end: date, n: int = 3) -> list[dict]:
+    """The stock's largest one-day gains in the window, and which screen rules each failed.
+    Shows why a case that was never scored slipped past the candidate screen."""
+    rows = []
+    for i in range(1, len(bars)):
+        b, p = bars[i], bars[i - 1]
+        if not (start <= b.date <= end) or p.close <= 0:
+            continue
+        prior = [x.volume for x in bars[max(0, i - SCREEN["rel_volume_lookback"]):i]]
+        base = median(prior) if prior else 0
+        rel = b.volume / base if base > 0 else None
+        failed = []
+        if b.close / p.close - 1 < SCREEN["min_day_change"]:
+            failed.append("rise under 20%")
+        if rel is None or rel < SCREEN["min_rel_volume"]:
+            failed.append("volume under 3x normal")
+        if b.close < SCREEN["min_close"] or b.close * b.volume < SCREEN["min_dollar_volume"]:
+            failed.append("too little trading")
+        if i + 1 < SCREEN["min_history_days"]:
+            failed.append("under 30 days of history")
+        rows.append({"date": b.date.isoformat(), "pct_change": round(b.close / p.close - 1, 3),
+                     "rel_volume": round(rel, 1) if rel else None, "history_days": i + 1,
+                     "failed": failed})
+    return sorted(rows, key=lambda r: -r["pct_change"])[:n]
 
 
 # ---------------------------------------------------------------------------------------
@@ -297,7 +328,8 @@ def control_sample(conn: Connection, md, detector: Detector, n: int, exclude: se
 
 
 def summarize(cases: list[dict], control: dict | None) -> dict:
-    scored = [c for c in cases if c.get("status") != "no prices"]
+    scored = [c for c in cases if c.get("status") != "no prices" and not c.get("data_limited")
+              and not str(c.get("status", "")).startswith("not testable")]
     warned = [c for c in scored if c.get("first_warning")]
     flagged = [c for c in scored if c.get("first_flag")]
 
@@ -313,8 +345,8 @@ def summarize(cases: list[dict], control: dict | None) -> dict:
         "median_warn_lead_to_action": _med(leads(warned, "first_warning", "trading_days_before_action")),
         "median_flag_lead_to_collapse": _med(leads(flagged, "first_flag", "trading_days_before_collapse")),
         "warned_before_peak": sum(1 for c in warned if c["first_warning"].get("before_peak")),
-        "missed_young": sum(1 for c in scored if not c.get("first_warning") and c.get("young_spikes")
-                            and not c.get("days")),
+        "missed_young": sum(1 for c in scored if str(c.get("status", "")).startswith("spiked only")),
+        "not_testable": len(cases) - len(scored),
         "missed_never_screened": sum(1 for c in scored if c.get("status") == "never passed the candidate screen"),
     }
     if control and control["rows"]:
@@ -355,7 +387,8 @@ def report_md(summary: dict, cases: list[dict], detector_version: str, run_date:
         "",
         "## Results",
         "",
-        f"- Cases with price data: {s['with_prices']} of {s['cases']}",
+        f"- Testable cases: {s['with_prices']} of {s['cases']} ({s['not_testable']} start before the "
+        "two years of prices the free data plan keeps)",
         f"- Warned (score {WARN_THRESHOLD}+) before the collapse or the regulator's action: "
         f"**{s['warned']} of {s['with_prices']} ({pct(s['warn_recall'])})**",
         f"- Flagged (score {FLAG_THRESHOLD}+) before then: {s['flagged']} of {s['with_prices']} ({pct(s['flag_recall'])})",
@@ -393,6 +426,18 @@ def report_md(summary: dict, cases: list[dict], detector_version: str, run_date:
             f"| {k['ticker']} ({k['company']}) | [{k['action']}]({k['source']}), {k['ref']} | "
             f"{(w.get('date') or 'none')}{' (score ' + str(w['score']) + ')' if w else ''} | "
             f"{notice if w else ''} | {col.get('day') or ''} {col.get('how', '')} | {k.get('status', '')} |")
+    missed = [k for k in cases if not k.get("days") and k.get("biggest_up_days")]
+    if missed:
+        lines += ["", "## Why the misses were never scored", "",
+                  "Each stock's biggest one-day gain before the collapse or the regulator's action, "
+                  "and the screen rules it failed.", "",
+                  "| Stock | Day | Rise | Volume vs normal | Days of history | Failed |",
+                  "|---|---|---|---|---|---|"]
+        for k in missed:
+            b = k["biggest_up_days"][0]
+            rel = f"{b['rel_volume']}x" if b["rel_volume"] is not None else "n/a"
+            lines.append(f"| {k['ticker']} | {b['date']} | {b['pct_change']:+.0%} | {rel} | "
+                         f"{b['history_days']} | {', '.join(b['failed']) or 'none'} |")
     lines += ["", "## Method", "",
               "Prices: Massive daily bars, split-adjusted, including delisted stocks. "
               f"Each case replays the {LOOKBACK_DAYS} calendar days before the regulator's action. "
