@@ -5,6 +5,14 @@
     "LOL ME MY NEW NO NOT NOW OF OK ON OR OTC PM SEC SO TO UP US USA WE YOLO ATH IMO FOMO HODL MOON NYSE USD VIP DM TO").split(" ");
   var lastCheck = null, lastFields = [];
   var SHORT = { pump: "Pump pattern", warn: "Warning signs", clear: "No pump pattern" };
+  if (window.TC_STATIC) {
+    // Static pages can't read the address on the server, so the share sheet and
+    // "I got a tip about X" links are read here.
+    var q = new URLSearchParams(location.search);
+    var shared = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join(" ");
+    if (shared && !msg.value) { msg.value = shared; }
+    if (q.get("t") && !tickerIn.value) { tickerIn.value = q.get("t").toUpperCase().replace(/[^A-Z0-9.\-]/g, "").slice(0, 8); }
+  }
   var autoFilled = !tickerIn.value;
   tickerIn.addEventListener("input", function () { autoFilled = false; });
 
@@ -53,13 +61,13 @@
     if (!/^[A-Z0-9][A-Z0-9.\-]{0,7}$/.test(t)) { tickerIn.focus(); return; }
     var go = $("go");
     go.disabled = true; go.textContent = "Checking...";
-    fetch("/api/tip", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ticker: t, channel: channel() }) })
-      .then(function (r) { return r.json(); })
+    var counted = window.TC_STATIC
+      ? Promise.resolve({ ticker: t, counted: false, tips_this_week: null })
+      : fetch("/api/tip", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ticker: t, channel: channel() }) }).then(function (r) { return r.json(); });
+    counted
       .then(function (tip) {
-        return fetch("/api/check/" + encodeURIComponent(t)).then(function (r) {
-          return r.json().then(function (c) { return { tip: tip, check: c }; });
-        });
+        return tcCheck(t).then(function (c) { return { tip: tip, check: c }; });
       })
       .then(function (res) { show(t, res.tip, res.check); })
       .catch(function () { alert("Couldn't reach the server. Check your connection and try again."); })
@@ -89,6 +97,7 @@
       (c.reasons || []).filter(function (r) { return r.indexOf("reported getting a tip") < 0; }).forEach(function (r) { var li = document.createElement("li"); li.textContent = r; ul.appendChild(li); });
     }
     var n = tip.tips_this_week || 0;
+    $("r-tips").hidden = tip.tips_this_week === null;
     $("r-tips").innerHTML = n > 1
       ? "<strong>" + n + " people</strong> got this tip this week."
       : "First report of this tip this week.";
@@ -181,7 +190,7 @@
     b.addEventListener("click", function () { $("q2").hidden = true; sendDecision(true, b.dataset.still === "yes"); });
   });
 
-  $("credit").addEventListener("submit", function (e) {
+  if ($("credit")) $("credit").addEventListener("submit", function (e) {
     e.preventDefault();
     if (!lastCheck) { return; }
     var m = $("credit-msg");

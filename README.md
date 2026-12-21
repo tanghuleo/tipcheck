@@ -1,10 +1,10 @@
-# Tipcheck
+# TipChecker
 
 A free public website that tells someone who just got a stock tip whether the stock shows the pattern of a pump-and-dump, shows how many other people got the same tip, helps them report it to the SEC, and keeps a public, timestamped record of how well its flags turned out.
 
 It's a website first, installable on a phone's home screen, not an App Store app: people reach the tool through search results and shared links at the moment they get a tip, and an app store adds an install and a review step.
 
-"Tipcheck" is a working name. Set `SITE_NAME` to change it.
+The site is called TipChecker. Set `SITE_NAME` to change it.
 
 ## Try it in two minutes (fictional demo data)
 

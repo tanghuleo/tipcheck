@@ -43,6 +43,7 @@
   <ul id="r-reasons" class="small"></ul>
   <p><a id="r-link" href="#">Full page {{ icon('arrow-right', 14) }}</a></p>
 
+  {% if not static_site %}
   <div id="decide">
     <p class="lbl">Were you going to buy it?</p>
     <div class="actions" id="q1" style="margin-top:0">
@@ -59,6 +60,7 @@
     </div>
     <p id="thanks" class="small sub" hidden>{{ icon('check', 14) }} Thanks. Saved anonymously.</p>
   </div>
+  {% endif %}
 </section>
 
 <section id="report" class="panel" hidden style="max-width:40rem;margin:1rem auto 0">
@@ -66,7 +68,7 @@
   <div class="why3">
     <div>{{ icon('star') }}<span><b>Possible reward</b>10–30% of penalties over $1M. <a href="https://www.sec.gov/about/offices/owb/owb-faq.shtml" rel="noopener">Rules</a></span></div>
     <div>{{ icon('shield-check') }}<span><b>Money back</b>If the SEC wins, victims can claim. Free. <a href="https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/investor-bulletin-how-victims-securities-law-violations-may-recover-money-1" rel="noopener">How</a></span></div>
-    <div>{{ icon('flag') }}<span><b>Get credit</b>Your handle shows if this stock collapses.</span></div>
+    {% if not static_site %}<div>{{ icon('flag') }}<span><b>Get credit</b>Your handle shows if this stock collapses.</span></div>{% endif %}
   </div>
 
   <p class="lbl">The SEC form, field by field <span class="sub small">(fill in the [brackets])</span></p>
@@ -86,6 +88,7 @@
     <li>{{ icon('check', 16) }} Your trade records, if you bought</li>
   </ul>
 
+  {% if not static_site %}
   <h3>Credit for filing</h3>
   <form id="credit">
     <label class="small" style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" id="filed" required> I filed with the SEC or FBI</label>
@@ -95,6 +98,7 @@
     </div>
     <p class="small sub" id="credit-msg" hidden></p>
   </form>
+  {% endif %}
 </section>
 {% endblock %}
 {% block scripts %}

@@ -21,7 +21,9 @@ from .. import db, stats, store
 from ..config import settings
 from ..creators.score import all_cards, is_public, report_card
 from ..data.base import get_market_data
-from ..detector.base import FLAG_THRESHOLD, LEVEL_TEXT, WARN_THRESHOLD, level_for, load_detector
+from ..detector.base import (
+    FLAG_THRESHOLD, LEVEL_TEXT, WARN_THRESHOLD, Signal, Verdict, level_for, load_detector,
+)
 from ..outcomes import outcomes_for
 from ..scan import SCREEN, check_ticker
 from . import cards, charts
@@ -79,13 +81,32 @@ def tone(v) -> str:  # noqa: ANN001
     return "down" if v < 0 else "up" if v > 0 else ""
 
 
+def sb_url(h: int) -> str:
+    if settings.static_site:
+        return "/scoreboard" if h == 30 else f"/scoreboard/{h}"
+    return f"/scoreboard?h={h}"
+
+
+def flagged_url(page: int) -> str:
+    if settings.static_site:
+        return "/flagged" if page == 1 else f"/flagged/{page}"
+    return f"/flagged?page={page}"
+
+
 templates.env.filters.update(pct=pct, money=money, price=price, nice_date=nice_date, tone=tone)
 templates.env.globals.update(
     settings=settings, LEVEL_TEXT=LEVEL_TEXT, level_for=level_for, CHANNELS=CHANNELS,
     FLAG_THRESHOLD=FLAG_THRESHOLD, WARN_THRESHOLD=WARN_THRESHOLD, icon=icon,
+    static_site=settings.static_site, sb_url=sb_url, flagged_url=flagged_url,
     LEVEL_ICON={"pump": "triangle-alert", "warn": "circle-alert", "clear": "circle-check", "none": "info"},
     LEVEL_SHORT={"pump": "Pump pattern", "warn": "Warning signs", "clear": "No pump pattern", "none": "No data"},
 )
+
+
+def use_static(on: bool = True) -> None:
+    """Switch page rendering to static mode (for `python -m tipcheck build`)."""
+    object.__setattr__(settings, "static_site", on)
+    templates.env.globals["static_site"] = on
 
 
 def render(request: Request, name: str, status_code: int = 200, **ctx) -> HTMLResponse:
@@ -162,12 +183,31 @@ def norm_ticker(raw: str) -> str | None:
 
 
 # ---- verdict assembly -----------------------------------------------------------------------
+def stored_verdict(conn, ticker: str, day) -> Verdict | None:  # noqa: ANN001
+    """The nightly scan's own verdict for this stock and day, if it was scored, so the page
+    matches the public ledger exactly."""
+    if not day:
+        return None
+    r = conn.execute(select(db.scores).where(
+        db.scores.c.ticker == ticker, db.scores.c.scan_date == day,
+        db.scores.c.detector_version == detector().version)).first()
+    if r is None:
+        return None
+    news = r.news or {}
+    return Verdict(
+        ticker=ticker, day=day, score=r.score, signals=[Signal(**s) for s in (r.signals or [])],
+        news_explains=bool(news.get("explains")), explaining_news=list(news.get("items") or []),
+        version=r.detector_version, pct_change=r.pct_change, rel_volume=r.rel_volume,
+        news_seen=list(news.get("seen") or []), news_checked=news.get("checked", True),
+    )
+
+
 def stock_view(conn, ticker: str) -> dict | None:  # noqa: ANN001
     last_day = store.last_trading_day(conn)
     hist = store.history(conn, ticker, last_day, 130) if last_day else []
     if not hist:
         return None
-    verdict = check_ticker(conn, market(), detector(), ticker)
+    verdict = stored_verdict(conn, ticker, hist[-1].date) or check_ticker(conn, market(), detector(), ticker)
     flags = conn.execute(select(db.scores).where(db.scores.c.ticker == ticker, db.scores.c.flagged.is_(True))
                          .order_by(db.scores.c.scan_date.desc())).all()
     flag_rows = []

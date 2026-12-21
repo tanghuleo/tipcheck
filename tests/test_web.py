@@ -54,3 +54,29 @@ def test_admin_requires_token(demo_engine):
     assert c.get("/admin/review").status_code == 403
     r = c.get("/admin/review?token=test-token")
     assert r.status_code == 200
+
+
+def test_static_build(demo_engine, tmp_path):
+    import json
+    from tipcheck.web import app as appmod
+    from tipcheck.web.build import build
+    appmod._cache.clear()
+    out = tmp_path / "site"
+    summary = build(out, live_news=False)
+    t = flagged_ticker(demo_engine)
+    for f in ["index.html", "flagged.html", "scoreboard.html", "scoreboard/5.html", "method.html", "tip.html",
+              "about.html", "404.html", "check.html", "sitemap.xml", "manifest.webmanifest", "sw.js",
+              f"stock/{t}.html", f"api/check/{t}.json", f"card/{t}.png", "icons/192.png", "static/site.css",
+              "static/check.js"]:
+        assert (out / f).exists(), f
+    idx = json.loads((out / "api/index.json").read_text())
+    assert summary["stock_pages"] > 0 and idx["stocks"]
+    assert t not in idx["stocks"]  # flagged stocks get their own page, never the "clear" list
+    assert all(v[2] < 35 for v in idx["stocks"].values())
+    tip = (out / "tip.html").read_text()
+    assert "window.TC_STATIC = true" in tip and 'id="decide"' not in tip and 'id="credit"' not in tip
+    assert "/correction" not in (out / "about.html").read_text()
+    assert 'rel="canonical"' not in (out / "404.html").read_text()
+    assert json.loads((out / f"api/check/{t}.json").read_text())["flagged_dates"]
+    # rendering goes back to normal afterwards
+    assert not appmod.settings.static_site

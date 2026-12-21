@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ settings.site_name }}: check a stock tip before you buy{% endblock %}</title>
 <meta name="description" content="{% block description %}Got a hot stock tip? Check in ten seconds whether the stock shows the pattern of a pump-and-dump, with the evidence and a public track record.{% endblock %}">
-<link rel="canonical" href="{{ canonical }}">
+{% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
 <link rel="stylesheet" href="/static/site.css">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
@@ -44,8 +44,10 @@
   </div>
 </footer>
 <script>
+window.TC_STATIC = {{ 'true' if static_site else 'false' }};
 if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(function () {}); }
 </script>
+<script src="/static/check.js"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

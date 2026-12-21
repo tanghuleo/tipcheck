@@ -1,4 +1,7 @@
 (function () {
+  if (window.TC_STATIC && /[?&]bad=/.test(location.search)) {
+    var bad = document.getElementById("badmsg"); if (bad) { bad.hidden = false; }
+  }
   var list = JSON.parse(localStorage.getItem("watchlist") || "[]");
   if (!list.length) { return; }
   var body = document.getElementById("wl-body");
@@ -8,7 +11,7 @@
     tr.innerHTML = '<td><a class="ticker"></a></td><td class="v">Checking...</td><td class="num s"></td>';
     var a = tr.querySelector("a"); a.href = "/stock/" + t; a.textContent = t;
     body.appendChild(tr);
-    fetch("/api/check/" + encodeURIComponent(t)).then(function (r) { return r.json(); }).then(function (c) {
+    tcCheck(t).then(function (c) {
       var v = tr.querySelector(".v");
       var chip = document.createElement("span");
       chip.className = "chip " + (c.known ? c.level : "none");

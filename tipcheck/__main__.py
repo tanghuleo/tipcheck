@@ -13,6 +13,7 @@
   check-detector                sanity-check the configured detector on the sample market
   demo                          build a demo database from the fictional sample market
   serve [--port 8000]           run the website
+  build [--out _site]           write the whole site as plain files for GitHub Pages
 """
 from __future__ import annotations
 
@@ -20,6 +21,9 @@ import argparse
 import os
 import sys
 from datetime import date, timedelta
+
+if len(sys.argv) > 1 and sys.argv[1] == "build":
+    os.environ["STATIC_SITE"] = "1"  # settings are read once, on first import
 
 from . import db, ledger, outcomes
 from .config import settings
@@ -150,6 +154,12 @@ def cmd_serve(args) -> None:
     uvicorn.run("tipcheck.web.app:app", host=args.host, port=args.port, reload=args.reload)
 
 
+def cmd_build(args) -> None:
+    from pathlib import Path
+    from .web.build import build
+    build(Path(args.out), live_news=not args.no_news)
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="tipcheck")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -168,6 +178,8 @@ def main(argv: list[str] | None = None) -> None:
     s = sub.add_parser("serve"); s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8000); s.add_argument("--reload", action="store_true")
     s.set_defaults(fn=cmd_serve)
+    s = sub.add_parser("build"); s.add_argument("--out", default="_site")
+    s.add_argument("--no-news", action="store_true"); s.set_defaults(fn=cmd_build)
     args = p.parse_args(argv)
     args.fn(args)
 

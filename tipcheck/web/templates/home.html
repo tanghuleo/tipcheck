@@ -3,7 +3,8 @@
 <section class="hero center">
   <h1>Check a stock tip</h1>
   <p>See if a stock trades like a pump-and-dump.</p>
-  {% if request.query_params.get('bad') %}<p class="down small">Use letters only, like XYZ.</p>{% endif %}
+  {% if static_site %}<p class="down small" id="badmsg" hidden>Use letters only, like XYZ.</p>
+  {% elif request.query_params.get('bad') %}<p class="down small">Use letters only, like XYZ.</p>{% endif %}
   {% with prefill='' %}{% include "_checker.html" %}{% endwith %}
 </section>
 
@@ -38,6 +39,7 @@
   </section>
 
   <section>
+    {% if not static_site %}
     <h2>{{ icon('message-circle') }} Most-reported tips</h2>
     <div class="card">
     {% if tipped %}{% set top = tipped[0].n %}
@@ -49,6 +51,10 @@
     {% else %}<p class="empty">No tips reported this week.</p>{% endif %}
     </div>
     <p class="small sub">People who got the same tip, last 7 days</p>
+    {% else %}
+    <h2>{{ icon('message-circle') }} Got a tip?</h2>
+    <p>Paste the message, see what the stock is doing, and get the SEC's tip form filled in, field by field.</p>
+    {% endif %}
     <a class="button ghost" href="/tip">{{ icon('message-circle') }} Report a tip you got</a>
 
     {% if sb.flagged.n and sb.control.n %}

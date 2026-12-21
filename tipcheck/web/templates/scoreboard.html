@@ -4,7 +4,7 @@
 {% block main %}
 <h1>Track record</h1>
 <p class="sub">Every flag is published the same evening, before anyone knows what happens next.</p>
-<p><span class="tabs">{% for opt in (5, 10, 30) %}{% if opt == h %}<strong>{{ opt }} days</strong>{% else %}<a href="/scoreboard?h={{ opt }}">{{ opt }} days</a>{% endif %}{% endfor %}</span></p>
+<p><span class="tabs">{% for opt in (5, 10, 30) %}{% if opt == h %}<strong>{{ opt }} days</strong>{% else %}<a href="{{ sb_url(opt) }}">{{ opt }} days</a>{% endif %}{% endfor %}</span></p>
 {% if sb.flagged.n and sb.control.n %}
 <div class="vs">
   <div><b class="{{ sb.flagged.median_ret|tone }}">{{ sb.flagged.median_ret|pct }}</b><span>Flagged ({{ sb.flagged.n }}), median after {{ h }} days</span></div>

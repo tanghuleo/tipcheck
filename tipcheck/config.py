@@ -29,7 +29,7 @@ def _bool(name: str, default: bool = False) -> bool:
 
 @dataclass(frozen=True)
 class Settings:
-    site_name: str = os.environ.get("SITE_NAME", "Tipcheck")
+    site_name: str = os.environ.get("SITE_NAME", "TipChecker")
     site_url: str = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
     database_url: str = os.environ.get("DATABASE_URL", f"sqlite:///{ROOT / 'tipcheck.db'}")
     # "sample" = built-in fictional market for demos and tests; "massive" = Massive (Polygon) API
@@ -50,6 +50,11 @@ class Settings:
     demo_banner: bool = _bool("DEMO_BANNER", True)
     secret_salt: str = os.environ.get("SECRET_SALT", "change-me")
     contact_email: str = os.environ.get("CONTACT_EMAIL", "")
+    # Static mode: the site is built into plain files (python -m tipcheck build) for GitHub Pages.
+    # Features that need a server (tip counts, "were you going to buy?", handles) are hidden.
+    static_site: bool = _bool("STATIC_SITE", False)
+    # Where readers report errors when there is no server to take the form, e.g. a GitHub issue link.
+    corrections_url: str = os.environ.get("CORRECTIONS_URL", "")
 
 
 settings = Settings()

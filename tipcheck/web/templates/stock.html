@@ -20,7 +20,7 @@
     <div><dt>Last flagged</dt><dd>{{ v.recent_flag.date.strftime('%b %-d') }}, {{ v.recent_flag.close|price }}</dd></div>
     <div><dt>Since flag</dt><dd class="{{ v.recent_flag.change|tone }}">{{ v.recent_flag.change|pct }}</dd></div>
     {% endif %}
-    <div><dt>Tip reports, 7 days</dt><dd class="{{ 'down' if v.tips >= 5 }}">{{ v.tips or 0 }}</dd></div>
+    {% if not static_site %}<div><dt>Tip reports, 7 days</dt><dd class="{{ 'down' if v.tips >= 5 }}">{{ v.tips or 0 }}</dd></div>{% endif %}
   </dl>
 {% endcall %}
 

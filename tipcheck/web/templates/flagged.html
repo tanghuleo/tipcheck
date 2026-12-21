@@ -23,8 +23,8 @@
   </tbody>
 </table></div>
 <div class="pager">
-  {% if page > 1 %}<a href="/flagged?page={{ page - 1 }}">Newer</a>{% endif %}
+  {% if page > 1 %}<a href="{{ flagged_url(page - 1) }}">Newer</a>{% endif %}
   <span class="muted">Page {{ page }} of {{ pages }}</span>
-  {% if page < pages %}<a href="/flagged?page={{ page + 1 }}">Older</a>{% endif %}
+  {% if page < pages %}<a href="{{ flagged_url(page + 1) }}">Older</a>{% endif %}
 </div>
 {% endblock %}
