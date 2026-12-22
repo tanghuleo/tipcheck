@@ -23,6 +23,8 @@ from pathlib import Path
 
 from sqlalchemy import func, select
 
+from . import tradingview
+
 LIVE_NEWS_LIMIT = 15
 RECENT_SCANS = 30
 
@@ -95,6 +97,13 @@ def _build(out, live_news, settings, web, db, store, all_cards, get_market_data,
             real = get_market_data()
         except Exception as exc:  # no key: build anyway, with news unchecked
             print(f"news lookups off: {exc}")
+    web._exchanges = {}
+    if real is not None and hasattr(real, "exchanges"):
+        try:
+            web._exchanges = real.exchanges()
+        except Exception as exc:  # those pages go without a chart rather than show a wrong one
+            print(f"exchange list failed: {exc}")
+        print(f"exchanges known for {len(web._exchanges)} stocks")
     offline = OfflineMarket(real)
     web._md = offline
 
@@ -125,7 +134,9 @@ def _build(out, live_news, settings, web, db, store, all_cards, get_market_data,
                 notable.add(t)
                 warn_unscored.append((v.score, t))
                 continue
-            index[t] = [round(bar.close, 4), None if v.pct_change is None else round(v.pct_change, 4), v.score]
+            # The first two places held the price and day change, which the data plan doesn't
+            # let us publish. They stay as nulls so older readers still find the score.
+            index[t] = [None, None, v.score, tradingview.symbol(t, web._exchanges.get(t), bar.otc)]
         print(f"{len(index)} stocks with no warning signs, {len(notable)} get their own page")
         # Look up news for the highest-scoring of those, so their pages aren't left unchecked.
         if real is not None:

@@ -27,7 +27,7 @@ from ..detector.base import (
 )
 from ..outcomes import outcomes_for
 from ..scan import SCREEN, check_ticker
-from . import cards, charts
+from . import cards, charts, tradingview
 from .icons import icon
 
 HERE = Path(__file__).parent
@@ -67,9 +67,12 @@ def money(v) -> str:  # noqa: ANN001
 
 
 def tidy(text) -> str:  # noqa: ANN001
-    """Signal details saved by the detector, made readable: a company worth under half a
-    million dollars was written as "about $0 million"."""
-    return re.sub(r"market value about \$0 million", "market value under $0.5 million", str(text or ""))
+    """Signal details saved by the detector, without the dollar amounts it worked from: the
+    data plan doesn't allow showing its prices publicly. Limits written in our own rules stay."""
+    out = re.sub(r"the high of \$[\d,]+(?:\.\d+)?", "the day's high", str(text or ""))
+    out = re.sub(r"market value about \$([\d,]+) million", lambda m: "market value "
+                 + ("under" if int(m[1].replace(",", "")) < 50 else "over") + " $50 million", out)
+    return re.sub(r"company worth about \$[\d,]+ million, over the", "company worth more than the", out)
 
 
 def price(v) -> str:  # noqa: ANN001
@@ -130,6 +133,7 @@ def render(request: Request, name: str, status_code: int = 200, **ctx) -> HTMLRe
 # ---- shared state -------------------------------------------------------------------------
 _detector = None
 _md = None
+_exchanges: dict[str, str] = {}  # ticker -> exchange code, filled by the static build
 _cache: dict[str, tuple[float, object]] = {}
 
 
@@ -247,25 +251,22 @@ def stock_view(conn, ticker: str) -> dict | None:  # noqa: ANN001
         .where(db.calls.c.ticker == ticker, db.calls.c.status == "approved")
         .order_by(db.calls.c.call_date.desc()).limit(12)).all()
     info = store.cached_info(conn, ticker)
-    chart_bars = hist[-120:]
-    flag_days = [f.scan_date for f in flags]
-    chart = charts.price_volume(chart_bars, flag_days, title=f"{ticker} closing price and daily volume")
-    chart_sm = charts.price_volume(chart_bars[-60:], flag_days, width=380, height=260,
-                                   title=f"{ticker} closing price and daily volume, last 60 days")
+    exchange = _exchanges.get(ticker) or (info.exchange if info else None)
     recent_flag = None
     if flags and last_day:
         days = store.trading_days(conn, flags[0].scan_date, last_day)
         if len(days) <= 31:
             f0 = flags[0]
-            recent_flag = {"date": f0.scan_date, "close": f0.close,
+            recent_flag = {"date": f0.scan_date,
                            "change": hist[-1].close / f0.close - 1 if f0.close else None}
     return {
         "ticker": ticker, "info": info, "verdict": verdict, "last_day": last_day,
         "level": verdict.level if verdict else "none", "flags": flag_rows, "tips": tip_total,
         "tip_channels": [(CHANNELS.get(c, c), n) for c, n in sorted(tip_rows, key=lambda r: -r[1])],
-        "events": events, "credits": credits, "calls": calls, "chart": chart, "chart_sm": chart_sm,
+        "events": events, "credits": credits, "calls": calls,
+        "tv_symbol": tradingview.symbol(ticker, exchange, hist[-1].otc),
         "recent_flag": recent_flag,
-        "close": hist[-1].close, "record": record_line(conn),
+        "record": record_line(conn),
     }
 
 
@@ -284,10 +285,10 @@ def verdict_reasons(view: dict) -> list[str]:
     v = view["verdict"]
     if not v:
         return []
-    out = [f"{s.label}: {s.detail}" for s in v.signals if s.fired]
+    out = [f"{s.label}: {tidy(s.detail)}" for s in v.signals if s.fired]
     rf = view.get("recent_flag")
     if rf and v.level != "pump":
-        out.insert(0, f"Flagged {nice_date(rf['date'])} at {price(rf['close'])}; {pct(rf['change'])} since")
+        out.insert(0, f"Flagged {nice_date(rf['date'])}; {pct(rf['change'])} since, as of the last close")
     for e in view.get("events", []):
         if e.kind in ("suspension", "charge"):
             out.insert(0, f"SEC {'suspended trading' if e.kind == 'suspension' else 'charges'} on {nice_date(e.date)}")
@@ -300,7 +301,7 @@ def verdict_reasons(view: dict) -> list[str]:
 
 
 # ---- pages ------------------------------------------------------------------------------------
-def recent_flags(conn, last_day, n_scans: int = 5, with_spark: bool = False) -> list[dict]:  # noqa: ANN001
+def recent_flags(conn, last_day, n_scans: int = 5) -> list[dict]:  # noqa: ANN001
     """Stocks flagged in the last few scans, newest flag per stock, with the move since."""
     version = detector().version
     recent_days = [r[0] for r in conn.execute(
@@ -320,8 +321,6 @@ def recent_flags(conn, last_day, n_scans: int = 5, with_spark: bool = False) -> 
         bars = store.history(conn, r.ticker, last_day, 45)
         since = (bars[-1].close / r.close - 1) if bars and r.close else None
         item = {"row": r, "since": since, "n_flags": sum(1 for x in rows if x.ticker == r.ticker)}
-        if with_spark:
-            item["spark"] = charts.mini(bars, [x.scan_date for x in rows if x.ticker == r.ticker])
         out.append(item)
     return out
 
@@ -339,7 +338,7 @@ def tape() -> list[dict]:
 def home(request: Request):
     with db.get_engine().connect() as conn:
         last_day = store.last_trading_day(conn)
-        flagged = recent_flags(conn, last_day, with_spark=True) if last_day else []
+        flagged = recent_flags(conn, last_day) if last_day else []
         tipped = conn.execute(
             select(db.tips.c.ticker, func.count().label("n")).where(
                 db.tips.c.date > (last_day or date.today()) - timedelta(days=7))
@@ -537,7 +536,7 @@ def api_check(ticker: str):
             "ticker": t, "known": True, "level": view["level"], "headline": LEVEL_TEXT[view["level"]],
             "score": v.score if v else None, "as_of": view["last_day"].isoformat() if view["last_day"] else None,
             "as_of_text": nice_date(view["last_day"]) if view["last_day"] else None,
-            "close": view["close"], "reasons": verdict_reasons(view),
+            "reasons": verdict_reasons(view),
             "news_explains": bool(v and v.news_explains), "tips_this_week": view["tips"],
             "flagged_dates": [fr["row"].scan_date.isoformat() for fr in view["flags"]],
             "company": view["info"].name if view["info"] else None,
