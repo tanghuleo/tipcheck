@@ -1,0 +1,6 @@
+# Files changed after they were published. Columns: original SHA-256 (also in SHA256SUMS),
+# SHA-256 after the change, file, date of the change, and what changed.
+# Only headline text was removed. Scores, flags, signals and every other field are unchanged,
+# and the original file is still in this repository's git history at the commit named below.
+36aaca565f06ad9edd3217bb3290c5a84c4b8f12794f98bf85ef4542b68d1c3b  2be61e4c78e677627948490f7a175725f5284ff74d448788bc099375a7cdc280  2026/2026-12-18.json  2026-12-22  removed Yahoo Finance headline text, whose terms limit republishing; original at commit bef0778
+4c26a9bc461f16bbc8cbaa8be796855c2012fc3d9387bb9aa211322ee625535c  cb26734a1b6a0f5c96e570b0f20e0fe1011079ccdfa58f78712c808e8ef3f9b9  2026/2026-12-21.json  2026-12-22  removed Yahoo Finance headline text, whose terms limit republishing; original at commit 5ddef17
