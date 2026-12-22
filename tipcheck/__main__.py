@@ -1,6 +1,6 @@
 """Command line: python -m tipcheck <command>
 
-  scan [--date YYYY-MM-DD]      run today's scan (the forward test) and write the ledger
+  scan [--date YYYY-MM-DD]      scan the latest closed trading day (the forward test) and write the ledger
   backfill --days N             store N past days of bars without scoring (needed once, for history)
   replay --start D --end D      score past days from stored bars (marked 'replay', never evidence)
   outcomes                      record 5/10/30-day outcomes for every score
@@ -38,7 +38,9 @@ def cmd_scan(args) -> None:
     from .data.base import get_market_data
     from .scan import run_scan
 
-    day = date.fromisoformat(args.date) if args.date else date.today()
+    from .tradingday import latest_closed_day
+
+    day = date.fromisoformat(args.date) if args.date else latest_closed_day()
     if (date.today() - day).days > 3:
         sys.exit("A live scan must be run within three days of the trading day. Use `replay` for older days.")
     md = get_market_data()
