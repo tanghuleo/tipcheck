@@ -507,6 +507,11 @@ def about(request: Request, sent: int = 0):
     return render(request, "about.html", sent=sent)
 
 
+@app.get("/privacy", response_class=HTMLResponse)
+def privacy(request: Request):
+    return render(request, "privacy.html")
+
+
 @app.post("/correction")
 def correction(request: Request, page: str = Form(...), message: str = Form(...), contact: str = Form("")):
     if len(message.strip()) < 5:
@@ -767,7 +772,7 @@ def sitemap():
     with db.get_engine().connect() as conn:
         tickers = [r[0] for r in conn.execute(select(db.scores.c.ticker).where(db.scores.c.flagged.is_(True)).distinct())]
         slugs = [c.creator["slug"] for c in all_cards(conn)]
-    urls = ["/", "/scoreboard", "/method", "/tip", "/promoters", "/flagged", "/about"]
+    urls = ["/", "/scoreboard", "/method", "/tip", "/promoters", "/flagged", "/about", "/privacy"]
     urls += [f"/stock/{t}" for t in sorted(tickers)] + [f"/promoter/{s}" for s in slugs]
     body = "".join(f"<url><loc>{settings.site_url}{u}</loc></url>" for u in urls)
     return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
