@@ -216,6 +216,25 @@ dl.figures > :nth-last-child(-n+2) { border-bottom: 0; }
   .hide-sm { display: none; }
   .vs b { font-size: 1.6rem; }
 }
+/* Narrow phones (iPhone SE and mini, many Androids): keep the header inside 360px. */
+@media (max-width: 400px) {
+  .wrap { padding: 0 .9rem; }
+  .bar { gap: .5rem; }
+  .brand { font-size: 1rem; gap: .4rem; }
+  .brand img { width: 28px; height: 28px; }
+  .nav { gap: 0; }
+  .nav a { padding: .45rem; }
+}
+.label-box { border: 2px dashed var(--line); border-radius: 10px; padding: .8rem 1rem; margin: 1rem 0; }
+.label-box strong { display: block; }
+.pill { display: inline-block; font-size: .78rem; font-weight: 600; padding: .1rem .5rem; border-radius: 999px; background: var(--soft); white-space: nowrap; }
+.pill.warn { background: #fdf0dc; color: #8a4500; }
+.pill.clear { background: #e3f4ea; color: #12643c; }
+.pill.pump { background: #fbe3e1; color: #a3231a; }
+.case { padding: .9rem 1rem; }
+.case + .case { border-top: 1px solid var(--line); }
+.case h3 { margin: 0 0 .25rem; font-size: 1rem; }
+.case p { margin: .3rem 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .muted { color: var(--sub); }
 .mono { font-family: var(--mono); font-size: .92em; }
