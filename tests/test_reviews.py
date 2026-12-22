@@ -21,9 +21,10 @@ def test_apply_reviews(tmp_path):
     db.metadata.create_all(eng)
     path = tmp_path / "calls.csv"
     path.write_text(",".join(FIELDS) + "\n"
-                    "https://example.com/AAA,AAA,up,approved,,2026-12-22\n"
-                    "https://example.com/BBB,BBB,down,rejected,Quotes someone else,2026-12-22\n"
-                    "https://example.com/CCC,CCC,down,approved,,2026-12-22\n")  # wrong direction: no match
+                    "Rev Test,2026-11-02,AAA,up,https://example.com/AAA,approved,,2026-12-22\n"
+                    "Rev Test,2026-11-02,BBB,down,https://example.com/BBB,rejected,Quotes someone else,2026-12-22\n"
+                    "Rev Test,2026-11-02,CCC,down,https://example.com/CCC,approved,,2026-12-22\n"  # wrong direction
+                    "Rev Test,2026-11-03,AAA,up,https://example.com/AAA,rejected,Repeat,2026-12-22\n")  # other date
     with eng.begin() as conn:
         ids = _setup(conn)
         assert apply_reviews(conn, path) == 2

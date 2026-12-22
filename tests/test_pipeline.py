@@ -318,10 +318,16 @@ def test_tracker_roster_and_disclosures(tmp_path):
 
 
 def test_promoter_cards_need_ten_calls():
-    from tipcheck.creators.score import ReportCard, is_public
-    assert not is_public(ReportCard({"platform": "Podcast"}, [object()] * 9))
-    assert is_public(ReportCard({"platform": "Podcast"}, [object()] * 10))
-    assert not is_public(ReportCard({"platform": "community"}, [object()] * 50))
+    from datetime import date
+    from tipcheck.creators.score import CallResult, ReportCard, is_public
+
+    def calls(n, measured=True):
+        return [CallResult(i, "X", "up", date(2026, 1, 1), "", "", excess=0.01 if measured else None)
+                for i in range(n)]
+    assert not is_public(ReportCard({"platform": "Podcast"}, calls(9)))
+    assert is_public(ReportCard({"platform": "Podcast"}, calls(10)))
+    assert not is_public(ReportCard({"platform": "Podcast"}, calls(9) + calls(30, measured=False)))
+    assert not is_public(ReportCard({"platform": "community"}, calls(50)))
 
 
 def test_investor_relations_features_become_calls(tmp_path):
