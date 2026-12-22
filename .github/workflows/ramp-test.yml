@@ -1,0 +1,41 @@
+name: Ramp rule test
+
+# Offline test of a candidate warning sign (tipcheck/ramp_test.py). Changes nothing on the
+# site or in the nightly scan. The log shows only counts, dates and regulator- or
+# press-named tickers: no prices, and no ordinary stock is named.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATA_SOURCE: massive
+      MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+      DATABASE_URL: sqlite:///data/tipcheck.db
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # The nightly scan's price database. Read only: nothing is saved back.
+      - name: Restore the scan database
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+          restore-keys: prices-
+
+      - name: Run the test
+        run: python -c "from pathlib import Path; from tipcheck.ramp_test import run; import json; print(json.dumps(run(Path('ramp')), indent=1, default=str))"
