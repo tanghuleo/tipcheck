@@ -37,6 +37,7 @@ class CallResult:
     excess: float | None = None
     right: bool | None = None
     flagged_near: date | None = None
+    screened: bool = False  # the detector ran on at least one day near the call
     days_measured: int = 0
 
 
@@ -64,8 +65,15 @@ class ReportCard:
         return sum(bool(c.right) for c in s) / len(s) if s else None
 
     @property
+    def screened(self) -> list[CallResult]:
+        return [c for c in self.calls if c.screened]
+
+    @property
     def overlap_rate(self) -> float | None:
-        return sum(c.flagged_near is not None for c in self.calls) / self.n if self.n else None
+        """Only calls made while the detector was running count: a call from before the first
+        scan could never have been flagged, and counting it would make the rate look low."""
+        s = self.screened
+        return sum(c.flagged_near is not None for c in s) / len(s) if s else None
 
 
 def _trading_offset(days: list[date], d: date, k: int) -> date | None:
@@ -94,6 +102,8 @@ def score_call(conn: Connection, row, days: list[date], bench: str) -> CallResul
         c.right = c.excess > 0
     lo = _trading_offset(days, row.call_date, -OVERLAP_WINDOW) or row.call_date
     hi = _trading_offset(days, row.call_date, OVERLAP_WINDOW) or (days[-1] if days else row.call_date)
+    c.screened = conn.execute(select(db.scans.c.date).where(
+        db.scans.c.date >= lo, db.scans.c.date <= hi).limit(1)).first() is not None
     c.flagged_near = conn.execute(select(db.scores.c.scan_date).where(
         db.scores.c.ticker == row.ticker, db.scores.c.flagged.is_(True),
         db.scores.c.scan_date >= lo, db.scores.c.scan_date <= hi).order_by(db.scores.c.scan_date)).scalar()
@@ -111,13 +121,13 @@ def report_card(conn: Connection, creator_id: int) -> ReportCard | None:
     return ReportCard(dict(cr._mapping), [score_call(conn, r, days, bench) for r in rows])
 
 
-# A report card is public only after this many reviewed calls, so one lucky or unlucky call
-# doesn't define anyone. Communities never get one.
+# A report card is public only after this many reviewed calls with a measured result, so one
+# lucky or unlucky call doesn't define anyone. Communities never get one.
 MIN_PUBLIC_CALLS = 10
 
 
 def is_public(card: "ReportCard") -> bool:
-    return card.creator.get("platform") != "community" and card.n >= MIN_PUBLIC_CALLS
+    return card.creator.get("platform") != "community" and len(card.scored) >= MIN_PUBLIC_CALLS
 
 
 def all_cards(conn: Connection, public_only: bool = True) -> list[ReportCard]:

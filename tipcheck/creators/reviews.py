@@ -1,7 +1,7 @@
 """Apply the published call reviews (reviews/calls.csv) to the database.
 
 The database lives in the Actions cache and can be rebuilt from scratch, which gives calls new
-ids. So each decision is kept in the repo, matched to its call by source link, ticker and
+ids. So each decision is kept in the repo, matched to its call by source link, date, ticker and
 direction, and applied again on every run. Calls with no decision stay pending and never
 appear on the site. The rules every decision follows are in reviews/RULES.md.
 """
@@ -17,11 +17,15 @@ from sqlalchemy.engine import Connection
 from .. import db
 
 REVIEWS = Path(__file__).resolve().parents[2] / "reviews" / "calls.csv"
-FIELDS = ["source_url", "ticker", "direction", "decision", "reason", "reviewed"]
+FIELDS = ["creator", "call_date", "ticker", "direction", "source_url", "decision", "reason", "reviewed"]
 DECISIONS = {"approved", "rejected"}
 
 
-def load(path: Path = REVIEWS) -> dict[tuple[str, str, str], dict]:
+def _key(source_url: str, call_date: str, ticker: str, direction: str) -> tuple[str, str, str, str]:
+    return (source_url or "", call_date, ticker.upper(), direction)
+
+
+def load(path: Path = REVIEWS) -> dict[tuple[str, str, str, str], dict]:
     if not path.exists():
         return {}
     out = {}
@@ -29,7 +33,7 @@ def load(path: Path = REVIEWS) -> dict[tuple[str, str, str], dict]:
         for row in csv.DictReader(f):
             if row.get("decision") not in DECISIONS:
                 continue
-            out[(row["source_url"], row["ticker"].upper(), row["direction"])] = row
+            out[_key(row["source_url"], row["call_date"], row["ticker"], row["direction"])] = row
     return out
 
 
@@ -40,7 +44,7 @@ def apply_reviews(conn: Connection, path: Path = REVIEWS) -> int:
         return 0
     changed = 0
     for c in conn.execute(select(db.calls)).all():
-        r = reviews.get((c.source_url or "", c.ticker, c.direction))
+        r = reviews.get(_key(c.source_url, c.call_date.isoformat(), c.ticker, c.direction))
         if not r:
             continue
         reason = (r.get("reason") or "")[:200] or None
