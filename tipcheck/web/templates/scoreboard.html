@@ -11,10 +11,49 @@
   <div><b class="{{ sb.control.median_ret|tone }}">{{ sb.control.median_ret|pct }}</b><span>Similar jumps, not flagged ({{ sb.control.n }})</span></div>
 </div>
 {% else %}
-<p class="empty">No {{ h }}-day results yet.</p>
+<div class="callout"><strong>Live results: not in yet.</strong>
+{% if live_start %}Live scans started {{ live_start|nice_date }}. A flag's {{ h }}-day result comes {{ h }} trading days later, so the first ones arrive around {{ first_results|nice_date }}. {{ sb.pending }} flags are waiting.{% else %}No live scans yet.{% endif %}
+Until then, the backtest below shows how the same detector did on past data.</div>
 {% endif %}
 
-<h2>{{ icon('list') }} Flagged vs. not flagged</h2>
+{% if bt %}{% set c = bt.control %}{% set s = bt.summary %}
+<h2>{{ icon('file-text') }} Backtest: the same detector on past data</h2>
+<div class="label-box"><strong>This is a backtest, not the live record.</strong>
+The detector ({{ bt.version }}) was frozen first, then replayed day by day on past prices, using only what was public on each day: prices up to that day, news and SEC filings dated that day or earlier, and the company's size that week. It was run on {{ bt.run_date|nice_date }}, after these outcomes were known, so it can't prove the way a live flag can. <a href="https://github.com/tanghuleo/tipcheck/tree/main/study" rel="noopener">Full results and code</a></div>
+
+<h3>Stocks the SEC or Justice Department named as pump-and-dumps</h3>
+<div class="vs">
+  <div><b>{{ s.warned }} of {{ s.with_prices }}</b><span>warned (score {{ WARN_THRESHOLD }}+) before the crash or the regulator acted</span></div>
+  <div><b>{{ s.flagged }} of {{ s.with_prices }}</b><span>flagged (score {{ FLAG_THRESHOLD }}+)</span></div>
+  <div><b>{{ '%g'|format(s.median_warn_lead_to_collapse) }}</b><span>median trading days of notice before the crash</span></div>
+</div>
+<p>All {{ s.warned_before_peak }} warnings came before the stock's peak. It missed {{ s.with_prices - s.warned }}: {{ s.missed_never_screened }} climbed steadily instead of jumping in one day, so they never reached the detector, and {{ s.missed_young }} jumped in their first 30 trading days, before the screen has enough history. {{ s.not_testable }} more couldn't be tested because the free data plan's two years of prices start too late.</p>
+<div class="card table-scroll"><table>
+  <thead><tr><th>Stock</th><th>Regulator action</th><th>Backtest result</th></tr></thead>
+  <tbody>
+  {% for k in bt.cases %}
+    <tr><td><span class="ticker">{{ k.ticker }}</span><div class="small sub">{{ k.company }}</div></td>
+      <td>{% if k.source %}<a href="{{ k.source }}" rel="noopener">{{ k.action }}</a>{% else %}{{ k.action }}{% endif %}<div class="small sub">{{ k.action_date|nice_date }}</div></td>
+      <td>{% if k.result in ('flagged', 'warned') %}<span class="pill {{ 'pump' if k.result == 'flagged' else 'warn' }}">{{ 'Flagged' if k.result == 'flagged' else 'Warned' }} {{ k.warning_date|nice_date }}</span><div class="small sub">{{ k.note }}</div>{% elif k.result == 'missed' %}<span class="pill">Missed</span><div class="small sub">{{ k.note }}</div>{% else %}<span class="pill">Not testable</span><div class="small sub">{{ k.note }}</div>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<h3>False alarms: {{ c['all'].n }} ordinary price spikes</h3>
+<p>A random sample of {{ c['all'].n }} of the {{ '{:,}'.format(c.pool) }} spikes that passed the same screen between {{ c.first_day|nice_date }} and {{ c.last_day|nice_date }}, scored the same way, then followed for 30 trading days. Stocks that stopped trading count at their last price.</p>
+<div class="card table-scroll"><table>
+  <thead><tr><th>Score</th><th class="num">Spikes</th><th class="num">Median after 30 days</th><th class="num">Fell by half</th><th class="num">Rose 25%+</th></tr></thead>
+  <tbody>
+  {% for key, label in (('flagged', 'Flagged (' ~ FLAG_THRESHOLD ~ '+)'), ('warned', 'Warned (' ~ WARN_THRESHOLD ~ '-' ~ (FLAG_THRESHOLD - 1) ~ ')'), ('clear', 'Normal (under ' ~ WARN_THRESHOLD ~ ')')) %}{% set g = c[key] %}
+    <tr><td>{{ label }}</td><td class="num">{{ g.n }}</td><td class="num {{ g.median_ret|tone }}">{{ g.median_ret|pct }}</td><td class="num">{{ g.share_halved|pct(False) }}</td><td class="num">{{ g.share_up_25|pct(False) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p><strong>What this shows:</strong> most big one-day jumps in small stocks fall back, flagged or not, so a flag doesn't predict which ordinary spike will halve. Flagged stocks rarely kept rising ({{ c['flagged'].share_up_25|pct(False) }} rose 25%+, against {{ c['clear'].share_up_25|pct(False) }} of normal ones). The detector's value is in the cases above: it raised a warning on about half of the real schemes weeks before they collapsed.</p>
+{% endif %}
+
+{% if sb.flagged.n %}
+<h2>{{ icon('list') }} Live: flagged vs. not flagged</h2>
 <div class="card table-scroll"><table>
   <thead><tr><th>Measure</th><th class="num">Flagged (score {{ FLAG_THRESHOLD }}+)</th><th class="num">Control (score under {{ WARN_THRESHOLD }})</th></tr></thead>
   <tbody>
@@ -45,17 +84,19 @@
 <h2>{{ icon('trending-down') }} Higher score, bigger fall?</h2>
 {% if chart %}<div class="figure">{{ chart|safe }}</div>{% else %}<p class="empty">No results yet.</p>{% endif %}
 <p class="caption">Median move {{ h }} trading days later, by score.</p>
+{% endif %}
 
 <h2>{{ icon('triangle-alert') }} SEC actions on flagged stocks</h2>
 {% set reg = sb.regulatory %}
 {% if reg %}
-<div class="vs" style="margin-bottom:.8rem"><div><b>{{ reg|selectattr('flagged_on')|list|length }} of {{ reg|length }}</b><span>flagged before the SEC acted</span></div></div>
+{% if live_start and reg|selectattr('date', 'ge', live_start)|list %}<div class="vs" style="margin-bottom:.8rem"><div><b>{{ reg|selectattr('flagged_on')|list|length }} of {{ reg|selectattr('date', 'ge', live_start)|list|length }}</b><span>flagged live before the SEC acted</span></div></div>{% else %}<p>Every action below came before live scans began on {{ live_start|nice_date }}, so none can have a live flag yet. The backtest column shows what the detector did when replayed.</p>{% endif %}
 <div class="card table-scroll"><table>
-  <thead><tr><th>Stock</th><th>Regulator action</th><th>Flagged</th><th class="num">Days earlier</th></tr></thead>
+  <thead><tr><th>Stock</th><th>Regulator action</th><th>Live flag</th><th>Backtest</th></tr></thead>
   <tbody>
-  {% for r in reg[:20] %}
+  {% for r in reg[:20] %}{% set k = bt.by_ticker.get(r.ticker) if bt else none %}
     <tr><td><a class="ticker" href="/stock/{{ r.ticker }}">{{ r.ticker }}</a></td><td>{{ r.date|nice_date }}, {{ r.kind }}</td>
-      <td>{{ r.flagged_on|nice_date if r.flagged_on else 'not flagged' }}</td><td class="num">{{ r.days_earlier if r.days_earlier is not none else '–' }}</td></tr>
+      <td>{% if r.flagged_on %}{{ r.flagged_on|nice_date }}, {{ r.days_earlier }} days earlier{% elif live_start and r.date < live_start %}<span class="sub">before live scans</span>{% else %}not flagged{% endif %}</td>
+      <td>{% if k and k.warning_date %}{{ 'Flagged' if k.result == 'flagged' else 'Warned' }} {{ k.warning_date|nice_date }}{% elif k %}<span class="sub">{{ 'missed' if k.result == 'missed' else 'not testable' }}</span>{% else %}<span class="sub">not in the test</span>{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table></div>
@@ -82,5 +123,5 @@
   {% endfor %}
   </tbody>
 </table></div>
-<p class="small sub">Only live scans count. <a href="/method#ledger">Verify the ledger</a></p>
+<p class="small sub">Only live scans count toward the live record. <a href="/method#ledger">Verify the ledger</a></p>
 {% endblock %}

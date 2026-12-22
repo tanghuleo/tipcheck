@@ -1,9 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Finance creators' stock calls, scored | {{ settings.site_name }}{% endblock %}
-{% block description %}Dated stock calls from popular finance creators, how they turned out against the market, and how often the stocks showed pump-like patterns.{% endblock %}
+{% block title %}Stock promoters: SEC cases and creators' calls | {{ settings.site_name }}{% endblock %}
+{% block description %}Stock promoters the SEC has charged, what it said they did and where each case stands, plus dated stock calls from finance creators scored against the market.{% endblock %}
 {% block main %}
 <h1>Promoters</h1>
-<p class="sub">Stock calls from finance creators and paid promoters, scored against the market. A creator appears after 10 reviewed calls.</p>
+<p class="sub">Who pushes stocks, and what happened. Every name here comes from an official SEC release, linked, and says what was alleged and how far the case has gone.</p>
+
+<h2>{{ icon('triangle-alert') }} Promoters charged by the SEC</h2>
+<p>How pump-and-dump promoters have worked in recent cases. "Alleged" means the SEC has made a claim in court that hasn't been proven. "Settled" usually means the person agreed to a judgment without admitting or denying it.</p>
+<div class="card">
+{% for k in sec_cases %}
+  <div class="case">
+    <h3><a href="{{ k.url }}" rel="noopener">{{ k.case }}</a></h3>
+    <p class="small sub"><span class="pill {{ status_tone[k.status] }}">{{ k.status }}</span> {{ k.date|nice_date }} · {{ k.how }} · <a href="{{ k.url }}" rel="noopener">{{ k.source }}</a></p>
+    <p><strong>Named:</strong> {{ k.who }}</p>
+    <p>{{ k.what }}</p>
+    <p class="small sub">{{ k.status_text }}</p>
+  </div>
+{% endfor %}
+</div>
+<p class="small sub">Checked against each SEC release on Dec 22, 2026. Cases change: follow the link for the latest. <a href="/about#correct">Report an error</a></p>
+
+<h2>{{ icon('megaphone') }} Creators' stock calls, scored</h2>
+<p>We also collect dated stock calls from {{ watched }} popular finance creators and paid promoters, and score each call against the market. Being tracked says nothing bad about anyone: most are well-known commentators. A creator gets a public scorecard only after {{ min_calls }} calls have been checked by a person, so one lucky or unlucky call doesn't define them.</p>
+{% if cards %}
 <div class="card table-scroll"><table>
   <thead><tr>
     <th>Creator</th><th class="hide-sm">Platform</th><th class="num">Calls</th>
@@ -20,10 +39,18 @@
       <td class="num {{ c.median_excess|tone }}">{{ c.median_excess|pct }}</td>
       <td class="num">{{ c.overlap_rate|pct(False) }}</td>
     </tr>
-  {% else %}
-    <tr><td colspan="6" class="empty">No creator has 10 reviewed calls yet.</td></tr>
   {% endfor %}
   </tbody>
 </table></div>
 <p class="small sub">"Calls on flagged stocks": share of calls on stocks flagged within 5 trading days. Describes the stock, not the creator's intent. <a href="/about#correct">Claim a page or report an error</a></p>
+{% else %}
+<div class="callout"><strong>No scorecards yet.</strong> {{ '{:,}'.format(n_calls) }} calls collected so far, {{ '{:,}'.format(n_checked) }} checked. Scorecards appear here as creators reach {{ min_calls }} checked calls.</div>
+{% endif %}
+
+<h2>{{ icon('shield-check') }} Spotting a paid promotion</h2>
+<ul>
+  <li>Look for a disclaimer saying the writer "has been compensated" or "expects to receive" money or shares. Paid promoters must say so, often in small print at the bottom.</li>
+  <li>Be wary of group chats where a "professor" or "mentor" tells everyone to buy the same small stock at the same time.</li>
+  <li>Check the stock here before you buy: <a href="/">TipChecker</a>. Report a promotion to the SEC: <a href="https://www.sec.gov/tcr" rel="noopener">SEC tip form</a>.</li>
+</ul>
 {% endblock %}

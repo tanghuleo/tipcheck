@@ -16,7 +16,7 @@
 <meta property="og:site_name" content="{{ settings.site_name }}">
 <meta property="og:title" content="{{ self.title() }}">
 <meta property="og:description" content="{{ self.description() }}">
-{% if og_image %}<meta property="og:image" content="{{ og_image }}"><meta name="twitter:card" content="summary_large_image">{% endif %}
+<meta property="og:image" content="{{ og_image or (settings.site_url ~ '/og.png') }}"><meta name="twitter:card" content="summary_large_image">
 {% block head %}{% endblock %}
 </head>
 <body>

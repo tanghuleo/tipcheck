@@ -47,10 +47,10 @@
 {% set rest = sigs|rejectattr('fired')|rejectattr('key', 'equalto', 'catalyst')|list %}
 <ul class="signals">
 {% for s in hits %}
-  <li class="on">{{ icon('triangle-alert') }}<span class="what">{{ s.label }}<span class="why">{{ s.detail }}</span></span><span class="pts">+{{ s.points }}</span></li>
+  <li class="on">{{ icon('triangle-alert') }}<span class="what">{{ s.label }}<span class="why">{{ s.detail|tidy }}</span></span><span class="pts">+{{ s.points }}</span></li>
 {% endfor %}
 {% for s in news %}
-  <li class="news">{{ icon('circle-check') }}<span class="what">Real news found<span class="why">{{ s.detail }}</span></span><span class="pts">{{ s.points }}</span></li>
+  <li class="news">{{ icon('circle-check') }}<span class="what">Real news found<span class="why">{{ s.detail|tidy }}</span></span><span class="pts">{{ s.points }}</span></li>
 {% endfor %}
 {% if not hits and not news %}<li class="off">{{ icon('circle-check') }}<span class="what">Nothing triggered</span><span></span></li>{% endif %}
   <li class="total"><span></span><span>Total <span class="why">Flag at {{ FLAG_THRESHOLD }}+ · <a href="/method">Method</a></span></span><span class="pts">{{ vd.score }}</span></li>
@@ -59,7 +59,7 @@
 <details class="more">
   <summary>{{ rest|length }} more checks, not triggered</summary>
   <ul class="signals" style="margin-top:.5rem">
-  {% for s in rest %}<li class="off">{{ icon('circle-dot') }}<span class="what">{{ s.label }}<span class="why">{{ s.detail }}</span></span><span></span></li>{% endfor %}
+  {% for s in rest %}<li class="off">{{ icon('circle-dot') }}<span class="what">{{ s.label }}<span class="why">{{ s.detail|tidy }}</span></span><span></span></li>{% endfor %}
   </ul>
 </details>
 {% endif %}
