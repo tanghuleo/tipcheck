@@ -37,7 +37,8 @@ CASES = [
                 "long-term investment while secretly selling their own shares. Massey allegedly issued a "
                 "false press release about a $10 million credit line.",
         "status": ALLEGED,
-        "status_text": "Complaint filed, with a parallel criminal case; nothing proven yet.",
+        "status_text": "Complaint filed; nothing proven yet. Prosecutors separately charged Rosen, Braun and "
+                       "RB Capital. The SEC release doesn't list criminal charges against Massey.",
         "url": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26475",
         "source": "SEC Litigation Release 26475",
     },
@@ -53,7 +54,9 @@ CASES = [
                 "about $100 million.",
         "status": ALLEGED,
         "status_text": "Charged by the SEC and the Justice Department. A judge dismissed the criminal "
-                       "indictment before trial; an appeals court reinstated it in October 2025.",
+                       "indictment before trial; an appeals court reinstated it in October 2025. "
+                       "Daniel Knight pleaded guilty on March 27, 2023. The Justice Department lists a "
+                       "trial date of May 3, 2027 for the other seven; the charges against them are unproven.",
         "url": "https://www.sec.gov/news/press-release/2022-221",
         "source": "SEC press release 2022-221",
     },
@@ -107,8 +110,8 @@ CASES = [
         "what": "Allegedly helped two penny-stock rings that ran promotional campaigns about at least "
                 "ten mining companies' near-term prospects, then sold into the demand (2010 to 2019).",
         "status": SETTLED,
-        "status_text": "Agreed to a judgment without admitting or denying the claims, pending court "
-                       "approval.",
+        "status_text": "Agreed to a judgment without admitting or denying the claims. A final "
+                       "judgment was filed on February 24, 2026.",
         "url": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26449",
         "source": "SEC Litigation Release 26449",
     },
@@ -118,8 +121,10 @@ CASES = [
         "who": "Former penny-stock CEOs William A. Justice, Brian D. Shibley and Randell R. Torno, and "
                "disbarred attorney Keith A. Rosenbaum",
         "how": "A penny-stock pump-and-dump",
-        "what": "Allegedly helped a $112 million pump-and-dump run by Philip Verges by signing "
-                "misleading company disclosures and legal opinion letters (2017 to 2022).",
+        "what": "Allegedly helped a $112 million pump-and-dump that the SEC says was run by Philip "
+                "Verges (2017 to 2022). Justice, Shibley and Torno allegedly signed misleading company "
+                "disclosures or allowed their signatures on them. Rosenbaum allegedly wrote legal opinion "
+                "letters after he was suspended from practicing law.",
         "status": SETTLED,
         "status_text": "All four settled without admitting or denying the claims.",
         "url": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26344",
