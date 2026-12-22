@@ -105,7 +105,7 @@ class Detector(Protocol):
 
 
 def load_detector(spec: str | None = None) -> Detector:
-    """`core` for the scanner's rules (the default), `reference` for the simple built-in rules, or `package.module:callable` for another engine.
+    """`core` for the main rules (the default), `reference` for the simple built-in rules, or `package.module:callable` for another engine.
     The callable is called with no arguments and must return a Detector."""
     from ..config import settings
 

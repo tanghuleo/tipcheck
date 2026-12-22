@@ -1,24 +1,24 @@
-"""the scanner's detector, version tc-1.3.
+"""The TipChecker detector, version tc-1.3.
 
-This is the scoring core of the scanner's scanner (`pd_scanner.py`, function `analyze_signals`),
-moved into the site so the public record runs on his rules. The weights, cut-offs and
-the catalyst keyword list are his. What changed, and why:
+This is the scoring core of the original scanner (`pd_scanner.py`, function `analyze_signals`),
+moved into the site so the public record runs on the same rules. The weights, cut-offs and
+the catalyst keyword list come from it. What changed, and why:
 
-Kept from the scanner's scanner
+Kept from the original scanner
   * Parabolic move (+30 at a 50% day, +20 more at 100%)
   * Volume spike tiers (+20 at 5x, +15 more at 15x, +10 more at 30x)
   * Multi-day run (+10 for 20% in 2 days, +15 for 30% in 3 days, +20 for 50% in 5 days)
   * Volume trend (+10 when the last 2 days run 1.5x the 3 before, +15 when they fade below 0.6x)
   * Pull back from the high (+25 when the price is more than 15% below the day's high).
-    the scanner measured this on intraday bars during the session. The site scores after the close,
+    The scanner measured this on intraday bars during the session. The site scores after the close,
     so the day's high and close give the same reading.
   * Dormant before the spike (+10), low float (+10), micro cap under $50M (+5)
-  * No catalyst (+10, his "ai_no_catalyst" weight). the scanner read Finviz's AI summary for this;
+  * No catalyst (+10, the scanner's "ai_no_catalyst" weight). The scanner read Finviz's AI summary for this;
     the site has no Finviz feed, so it fires when the news and SEC filings we do collect
     contain nothing that explains a big move.
-  * Catalyst news penalty (-30) using his keyword list, plus SEC 8-K items that report
+  * Catalyst news penalty (-30) using the scanner's keyword list, plus SEC 8-K items that report
     material events.
-  * His three levels: WATCH 20, PUMP 45, DUMP NOW 70.
+  * The scanner's three levels: WATCH 20, PUMP 45, DUMP NOW 70.
 
 Left out on purpose
   * Stock Market Game filters ($3 price, $25M market cap). The site covers every stock.
@@ -36,7 +36,7 @@ Fixed
     included almost the same days, so it could almost never fire. Here "dormant" means
     the 20 trading days before the run began were quiet (average daily move under 3%,
     no day over 10%) and traded under a tenth of today's volume.
-  * News-driven moves. the scanner's own comment says news-driven moves shouldn't reach PUMP,
+  * News-driven moves. The scanner's own comment says news-driven moves shouldn't reach PUMP,
     but a -30 penalty still let big news days through. Real news now caps the score just
     under the flag line, so those stocks show "Some warning signs" at most.
   * Keyword matching. "ipo" matched "tipoff" and "deal" matched "dealer". Keywords now
@@ -45,7 +45,7 @@ Fixed
 Changed in tc-1.1 (December 21, 2026, after the first live scan)
   The first live night (December 18) flagged 28 of 17,091 stocks, far more than real
   pump-and-dump activity. Reading the 28 showed three kinds of false alarm, so 1.1 adds
-  three gates. the scanner's points are unchanged; the gates only decide whether a score may
+  three gates. The scanner's points are unchanged; the gates only decide whether a score may
   cross the flag line.
   * Common stock only. Warrants, rights, units, preferred shares and funds swing hard by
     design and are not what promoters push. They score 0. The type comes from Massive;
@@ -85,10 +85,10 @@ Changed in tc-1.3 (December 21, 2026, after rescanning December 18 with 1.2)
     1.2 held back WFF, which had spiked on December 7, sold new shares into the spike and
     fallen back: that is a repeat pump, not a rebound after a real collapse.
 
-Scores. the scanner's raw points can reach about 215. The site shows 0 to 100 with a warning at
-35 and a flag at 60, so the raw score is mapped piece by piece so that his levels land on
+Scores. The raw points can reach about 215. The site shows 0 to 100 with a warning at
+35 and a flag at 60, so the raw score is mapped piece by piece so that the scanner's levels land on
 the site's: WATCH 20 -> 35, PUMP 45 -> 60, DUMP NOW 70 -> 80, and 120 or more -> 100.
-The raw score and his level name are kept in the signal details for the record.
+The raw score and the scanner's level name are kept in the signal details for the record.
 """
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ from statistics import mean
 
 from .base import FLAG_THRESHOLD, Signal, StockContext, Verdict
 
-# the scanner's weights (pd_scanner.py SIGNAL_WEIGHTS), minus the ones with no data source.
+# The scanner's weights (pd_scanner.py SIGNAL_WEIGHTS), minus the ones with no data source.
 W = {
     "parabolic_move": 30,
     "extreme_move": 20,
@@ -124,7 +124,7 @@ FLAG_MIN_REL_VOLUME = 5.0
 FLAG_MAX_MARKET_CAP = 300_000_000
 _NASDAQ_DERIVATIVE = re.compile(r"^[A-Z]{4}[WRU]$|^[A-Z]{1,4}(?:\.?WS|\.W|\.U|\.R)$")
 
-# the scanner's CATALYST_KW, matched at the start of a word.
+# The scanner's CATALYST_KW, matched at the start of a word.
 CATALYST_KW = (
     "earnings", "revenue", "acqui", "merger", "buyout", "takeover",
     "upgrade", "downgrade", "guidance", "fda", "approval", "contract",
@@ -148,7 +148,7 @@ CRASH_LOOKBACK = 10   # trading days before today
 CRASH_DROP = 0.60     # fell this much from the high close in that window
 CRASH_MONTH = 20      # ... and from the close this many trading days before today
 
-# Raw points -> site score. the scanner's levels land on the site's thresholds.
+# Raw points -> site score. The scanner's levels land on the site's thresholds.
 _MAP = [(0, 0), (20, 35), (45, 60), (70, 80), (120, 100)]
 
 
@@ -311,7 +311,7 @@ class CoreDetector:
 
         score = to_site_score(raw)
         if explaining:
-            # the scanner's comment on the penalty: news-driven moves shouldn't reach PUMP status.
+            # The scanner's comment on the penalty: news-driven moves shouldn't reach PUMP status.
             # A -30 alone still let big news days through, so real news caps the score
             # just under the flag line. The stock can still show "Some warning signs".
             score = min(score, FLAG_THRESHOLD - 1)

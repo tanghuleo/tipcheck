@@ -39,7 +39,7 @@ class Settings:
     massive_calls_per_minute: int = int(os.environ.get("MASSIVE_CALLS_PER_MINUTE", "5"))
     # SEC asks every automated client to identify itself with a name and contact email.
     sec_user_agent: str = os.environ.get("SEC_USER_AGENT", "")
-    # "core" = the scanner's engine (default); "reference" = the simple built-in rules;
+    # "core" = the main engine (default); "reference" = the simple built-in rules;
     # "module:callable" = plug in another engine
     detector: str = os.environ.get("DETECTOR", "core")
     ledger_dir: Path = Path(os.environ.get("LEDGER_DIR", str(ROOT / "ledger")))

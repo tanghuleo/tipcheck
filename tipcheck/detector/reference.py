@@ -1,7 +1,7 @@
 """Reference detector, version ref-1.0.
 
-A small, transparent rule set so the site runs end to end before the scanner's engine is plugged
-in. the scanner's rules (core.py) are now the default; this set stays for comparison. Each rule mirrors a warning sign regulators list for pump-and-dump
+A small, transparent rule set so the site runs end to end before the main engine is plugged
+in. The main rules (core.py) are now the default; this set stays for comparison. Each rule mirrors a warning sign regulators list for pump-and-dump
 schemes: a sudden price jump and volume surge, a small company, a quiet stock beforehand,
 and no news to explain the move. It is deliberately simple and is not tuned to past stocks.
 """
