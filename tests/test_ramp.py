@@ -29,3 +29,14 @@ def test_needs_light_trading_a_known_age_and_a_real_climb():
 def test_ignores_stocks_under_a_dollar_and_old_listings():
     assert triggers(series([c / 10 for c in RAMP]), UNKNOWN_AGE_MARGIN) == []
     assert triggers(series([2.0] * 260 + RAMP[20:]), UNKNOWN_AGE_MARGIN) == []
+
+
+def test_forum_leads_are_scored_against_their_own_collapse():
+    from tipcheck.ramp_leads import score_lead
+    start = date(2025, 12, 1)
+    crash = RAMP + [RAMP[-1] * 0.3] * 5
+    assert score_lead(series(crash), start) == "caught"
+    assert score_lead(series(FLAT * 2 + [0.9] * 5), start) == "missed"
+    assert score_lead(series(RAMP), start) == "no collapse"
+    assert score_lead(series(crash), date(2026, 1, 1)) == "age unknown"
+    assert score_lead([], start) == "no prices"
