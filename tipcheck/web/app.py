@@ -17,7 +17,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, select
 
-from .. import db, stats, store
+from .. import db, public, stats, store
 from ..config import settings
 from .. import backtest, promoter_cases
 from ..creators.score import MIN_PUBLIC_CALLS, all_cards, is_public, report_card
@@ -222,6 +222,7 @@ def stock_view(conn, ticker: str) -> dict | None:  # noqa: ANN001
     if not hist:
         return None
     verdict = stored_verdict(conn, ticker, hist[-1].date) or check_ticker(conn, market(), detector(), ticker)
+    verdict = public.verdict(verdict)  # no Yahoo headline text on the site
     flags = conn.execute(select(db.scores).where(db.scores.c.ticker == ticker, db.scores.c.flagged.is_(True))
                          .order_by(db.scores.c.scan_date.desc())).all()
     flag_rows = []
