@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import worker, { changesFor, checkReply, cleanTicker, parseSubscribe, verifyDiscord, sendAlerts } from "../src/index.js";
+import worker, { COMMANDS, changesFor, checkReply, cleanTicker, helpReply, parseSubscribe, verifyDiscord, sendAlerts } from "../src/index.js";
 
 // A tiny stand-in for Cloudflare D1 on top of Node's built-in SQLite.
 function fakeD1() {
@@ -60,6 +60,15 @@ test("Discord replies use the site's files", async () => {
   const none = await checkReply(e, "ZZZZ");
   assert.match(none.embeds[0].title, /No data/);
   assert.equal((await checkReply(e, "bad!")).flags, 64);
+});
+
+test("Discord /help is private and explains the levels", () => {
+  assert.deepEqual(COMMANDS.map((c) => c.name), ["check", "help"]);
+  const h = helpReply(env());
+  assert.equal(h.flags, 64);
+  assert.match(h.embeds[0].description, /\/check XYZ/);
+  assert.match(h.embeds[0].description, /Some warning signs/);
+  assert.match(h.embeds[0].description, /\/method/);
 });
 
 test("Discord signatures are checked", async () => {
