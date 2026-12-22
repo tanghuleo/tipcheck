@@ -20,7 +20,6 @@ from sqlalchemy import and_, func, select
 from .. import db, public, stats, store
 from ..config import settings
 from .. import backtest, promoter_cases
-from ..creators.score import MIN_PUBLIC_CALLS, all_cards, is_public, report_card
 from ..data.base import get_market_data
 from ..detector.base import (
     FLAG_THRESHOLD, LEVEL_TEXT, WARN_THRESHOLD, Signal, Verdict, level_for, load_detector,
@@ -246,11 +245,7 @@ def stock_view(conn, ticker: str) -> dict | None:  # noqa: ANN001
             for c in conn.execute(select(db.credits).where(db.credits.c.ticker == ticker)
                                   .order_by(db.credits.c.date).limit(10))
         ]
-    calls = conn.execute(
-        select(db.calls, db.creators.c.name, db.creators.c.slug)
-        .join(db.creators, db.creators.c.id == db.calls.c.creator_id)
-        .where(db.calls.c.ticker == ticker, db.calls.c.status == "approved")
-        .order_by(db.calls.c.call_date.desc()).limit(12)).all()
+    calls = []  # creator scorecards were dropped on Dec 22, 2026, so no creator calls are shown
     info = store.cached_info(conn, ticker)
     exchange = _exchanges.get(ticker) or (info.exchange if info else None)
     recent_flag = None
@@ -478,29 +473,14 @@ def tip_page(request: Request, t: str = "", text: str = "", title: str = "", url
 
 @app.get("/promoters", response_class=HTMLResponse)
 def promoters(request: Request):
-    with db.get_engine().connect() as conn:
-        cards_ = cached("cards", 600, lambda: all_cards(conn))
-        watched = conn.execute(select(func.count()).select_from(db.creators)
-                               .where(db.creators.c.platform != "community")).scalar() or 0
-        n_calls = conn.execute(select(func.count()).select_from(db.calls)).scalar() or 0
-        n_checked = conn.execute(select(func.count()).select_from(db.calls)
-                                 .where(db.calls.c.status != "pending")).scalar() or 0
-    cards_ = sorted(cards_, key=lambda c: -(c.creator.get("followers") or 0))
-    return render(request, "promoters.html", cards=cards_, sec_cases=promoter_cases.CASES,
-                  status_tone=promoter_cases.STATUS_TONE, watched=watched, n_calls=n_calls,
-                  n_checked=n_checked, min_calls=MIN_PUBLIC_CALLS)
+    # SEC cases only: creator scorecards were dropped on Dec 22, 2026.
+    return render(request, "promoters.html", sec_cases=promoter_cases.CASES,
+                  status_tone=promoter_cases.STATUS_TONE)
 
 
 @app.get("/promoter/{slug}", response_class=HTMLResponse)
 def promoter(request: Request, slug: str):
-    with db.get_engine().connect() as conn:
-        cid = conn.execute(select(db.creators.c.id).where(db.creators.c.slug == slug)).scalar()
-        if not cid:
-            raise HTTPException(404)
-        card_ = report_card(conn, cid)
-    if not card_ or not is_public(card_):
-        raise HTTPException(404)
-    return render(request, "promoter.html", c=card_)
+    raise HTTPException(404)  # creator scorecards were dropped on Dec 22, 2026
 
 
 @app.get("/about", response_class=HTMLResponse)
@@ -772,7 +752,7 @@ def robots():
 def sitemap():
     with db.get_engine().connect() as conn:
         tickers = [r[0] for r in conn.execute(select(db.scores.c.ticker).where(db.scores.c.flagged.is_(True)).distinct())]
-        slugs = [c.creator["slug"] for c in all_cards(conn)]
+        slugs: list[str] = []  # no creator pages
     urls = ["/", "/scoreboard", "/method", "/tip", "/promoters", "/flagged", "/about", "/privacy"]
     urls += [f"/stock/{t}" for t in sorted(tickers)] + [f"/promoter/{s}" for s in slugs]
     body = "".join(f"<url><loc>{settings.site_url}{u}</loc></url>" for u in urls)

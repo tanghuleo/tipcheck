@@ -143,7 +143,7 @@ def _build(out, live_news, settings, web, db, store, all_cards, get_market_data,
             offline.live = {t for _, t in sorted(warn_unscored, reverse=True)[:LIVE_NEWS_LIMIT]}
         notable &= set(today) | set(r[0] for r in conn.execute(
             select(db.scores.c.ticker).where(db.scores.c.flagged.is_(True)).distinct()))
-        slugs = [c.creator["slug"] for c in all_cards(conn)]
+        slugs: list[str] = []  # creator scorecards were dropped on Dec 22, 2026
         n_flags = conn.execute(select(func.count()).select_from(db.scores)
                                .where(db.scores.c.flagged.is_(True),
                                       db.scores.c.detector_version == det.version)).scalar() or 0
