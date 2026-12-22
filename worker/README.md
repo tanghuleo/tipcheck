@@ -5,7 +5,8 @@ Cloudflare Worker at https://tips-api.moneysenselab.com:
 
 - **Discord `/check XYZ`**: replies with the stock's level, score and reasons, read from the
   site's own files (`api/check/XYZ.json`, `api/index.json`). Works in any server that adds the
-  app, and in DMs for people who add it to their own account.
+  app, and in DMs for people who add it to their own account. `/help` explains the levels
+  (only the person who asked sees it).
 - **Email alerts**: under the watchlist on the home page. One confirmation email, then an email
   only when a watched stock's level rises to "Some warning signs" or "Shows a pump-like pattern"
   in the nightly scan (`api/levels.json`). One-click unsubscribe deletes the address.
@@ -22,7 +23,7 @@ every 10 minutes, so it can't be used to flood someone.
    Application ID and Public Key into the Worker's vars, set Interactions Endpoint URL to
    `https://tips-api.moneysenselab.com/discord`, and put the bot token in the secret
    `DISCORD_BOT_TOKEN`. Then open `https://tips-api.moneysenselab.com/discord/setup` once to
-   register `/check` (the daily cron re-registers it too). Under Installation, allow both Guild
+   register `/check` and `/help` (the daily cron re-registers them too). Under Installation, allow both Guild
    Install and User Install with the `applications.commands` scope.
 4. Email: verify `moneysenselab.com` in Resend (DNS records in Cloudflare), create an API key
    with sending access only, and put it in the secret `RESEND_API_KEY`.
