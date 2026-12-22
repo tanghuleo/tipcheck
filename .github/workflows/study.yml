@@ -49,7 +49,10 @@ jobs:
           restore-keys: prices-
 
       - name: Run the study
-        run: python -m tipcheck study --out study --cases "${{ inputs.cases }}" --control "${{ inputs.control || '120' }}"
+        env:
+          CASES: ${{ inputs.cases }}
+          CONTROL: ${{ inputs.control || '120' }}
+        run: python -m tipcheck study --out study --cases "$CASES" --control "$CONTROL"
 
       - name: Show the full results
         run: cat study/results.json
