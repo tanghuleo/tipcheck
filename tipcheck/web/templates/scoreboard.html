@@ -12,7 +12,7 @@
 </div>
 {% else %}
 <div class="callout"><strong>Live results: not in yet.</strong>
-{% if live_start %}Live scans started {{ live_start|nice_date }}. A flag's {{ h }}-day result comes {{ h }} trading days later, so the first ones arrive around {{ first_results|nice_date }}. {{ sb.pending }} flags are waiting.{% else %}No live scans yet.{% endif %}
+{% if live_start %}Live scans started {{ live_start|nice_date }}. A flag's {{ h }}-day result comes {{ h }} trading days later, so the first ones arrive around {{ first_results|nice_date }}. {{ sb.pending }} flagged stocks are waiting (a stock flagged again within 20 days counts once).{% else %}No live scans yet.{% endif %}
 Until then, the backtest below shows how the same detector did on past data.</div>
 {% endif %}
 
