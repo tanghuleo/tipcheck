@@ -47,7 +47,7 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(Promise.allSettled([sendAlerts(env), registerCommands(env), forgetVisitors(env)]));
+    ctx.waitUntil(Promise.allSettled([sendAlerts(env), registerCommands(env), forgetVisitors(env), forgetUnconfirmed(env)]));
   },
 };
 
@@ -241,6 +241,12 @@ async function visitorCode(req, env) {
 
 export async function forgetVisitors(env) {
   await env.DB.prepare("DELETE FROM sends WHERE day LIKE 'signup:%:%' AND day NOT LIKE ?").bind(`signup:${today()}:%`).run();
+}
+
+// Addresses nobody confirmed are deleted 7 days after the last confirmation email, as the site's privacy page says.
+export async function forgetUnconfirmed(env, now = Date.now()) {
+  const cutoff = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
+  await env.DB.prepare("DELETE FROM subscribers WHERE confirmed = 0 AND COALESCE(confirm_sent_at, created_at) < ?").bind(cutoff).run();
 }
 
 export function parseSubscribe(body) {
