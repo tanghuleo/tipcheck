@@ -124,6 +124,13 @@ class StudyData:
         return out
 
 
+def without_prices(x):  # noqa: ANN001, ANN201
+    """The study's results file is public, and the data plan doesn't allow publishing prices."""
+    if isinstance(x, dict):
+        return {k: without_prices(v) for k, v in x.items() if k not in ("close", "peak_close")}
+    return [without_prices(v) for v in x] if isinstance(x, list) else x
+
+
 def load_splits(massive, start: date, end: date) -> dict[str, list[date]]:  # noqa: ANN001
     """Every reverse split in the window, market-wide, in a few calls."""
     out: dict[str, list[date]] = {}
@@ -481,6 +488,6 @@ def run_study(md, detector: Detector, out_dir: Path, control_conn: Connection | 
     out_dir.mkdir(parents=True, exist_ok=True)
     payload = {"detector_version": detector.version, "screen": SCREEN, "run_date": date.today().isoformat(),
                "summary": summary, "cases": results, "control": control}
-    (out_dir / "results.json").write_text(json.dumps(payload, indent=1, default=str))
+    (out_dir / "results.json").write_text(json.dumps(without_prices(payload), indent=1, default=str))
     (out_dir / "README.md").write_text(report_md(summary, results, detector.version, date.today()))
     return payload
