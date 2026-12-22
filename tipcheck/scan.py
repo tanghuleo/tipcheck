@@ -14,7 +14,7 @@ from statistics import median
 from sqlalchemy import select
 from sqlalchemy.engine import Connection
 
-from . import db, ledger, store
+from . import db, ledger, public, store
 from .data.base import MarketData, TickerInfo
 from .detector.base import Detector, StockContext, Verdict
 
@@ -178,7 +178,7 @@ def run_scan(conn: Connection, md: MarketData, detector: Detector, day: date,
                     "signals": sorted(s.key for s in v.signals if s.fired),
                     "news_explains": v.news_explains,
                     "news_checked": v.news_checked,
-                    "news_seen": v.news_seen,
+                    "news_seen": public.news_seen(v.news_seen),
                 }
                 for ctx, v in sorted(scored, key=lambda cv: cv[1].ticker)
             ],

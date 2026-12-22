@@ -37,20 +37,70 @@ def write_day(day: date, version: str, payload: dict, ledger_dir: Path | None = 
     return path, digest
 
 
+def redactions(root: Path) -> dict[str, list[tuple[str, str]]]:
+    """REDACTIONS lists files changed after the fact, one per line: old fingerprint, new
+    fingerprint, file, date and reason. SHA256SUMS keeps the original fingerprint, and git
+    history keeps the original file, so the outside timestamp still covers what was scored."""
+    out: dict[str, list[tuple[str, str]]] = {}
+    f = root / "REDACTIONS"
+    if not f.exists():
+        return out
+    for line in f.read_text().splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        old, new, rel = line.split("  ")[:3]
+        out.setdefault(rel, []).append((old, new))
+    return out
+
+
 def verify(ledger_dir: Path | None = None) -> list[str]:
-    """Return a list of problems; empty means every file matches its recorded fingerprint."""
+    """Return a list of problems; empty means every file matches its recorded fingerprint,
+    or a fingerprint that REDACTIONS links to it."""
     problems = []
     base = ledger_dir or settings.ledger_dir
     for sums in base.glob("*/SHA256SUMS"):
         root = sums.parent
+        red = redactions(root)
         for line in sums.read_text().splitlines():
             digest, _, rel = line.partition("  ")
             f = root / rel
             if not f.exists():
                 problems.append(f"missing {f}")
-            elif hashlib.sha256(f.read_bytes()).hexdigest() != digest:
+                continue
+            actual = hashlib.sha256(f.read_bytes()).hexdigest()
+            if actual == digest:
+                continue
+            allowed, cur = {digest}, digest
+            for old, new in red.get(rel, []):  # each redaction starts from the one before
+                if old == cur:
+                    cur = new
+                    allowed.add(new)
+            if actual != cur:
                 problems.append(f"changed {f}")
     return problems
+
+
+def redact(path: Path, change, reason: str, when: date) -> tuple[str, str] | None:  # noqa: ANN001
+    """Rewrite one past file with `change(payload)` applied and record both fingerprints in
+    REDACTIONS. Only for removing text the record may not republish; scores never change."""
+    root = path.parent.parent
+    rel = path.relative_to(root).as_posix()
+    before = path.read_bytes()
+    payload = json.loads(before)
+    keep = {k: payload[k] for k in payload if k != "scores"}
+    scores = [{k: v for k, v in s.items() if k != "news_seen"} for s in payload["scores"]]
+    after_payload = change(json.loads(before))
+    after = canonical(after_payload)
+    if after == before:
+        return None
+    if ({k: after_payload[k] for k in after_payload if k != "scores"} != keep
+            or [{k: v for k, v in s.items() if k != "news_seen"} for s in after_payload["scores"]] != scores):
+        raise RuntimeError(f"Redaction of {path} would change more than news text; refusing")
+    old, new = hashlib.sha256(before).hexdigest(), hashlib.sha256(after).hexdigest()
+    path.write_bytes(after)
+    with (root / "REDACTIONS").open("a") as fh:
+        fh.write(f"{old}  {new}  {rel}  {when.isoformat()}  {reason}\n")
+    return old, new
 
 
 def commit(day: date, ledger_dir: Path | None = None) -> str | None:
