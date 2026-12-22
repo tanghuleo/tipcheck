@@ -30,15 +30,15 @@ Run the tests with `python -m pytest`.
 | Scoreboard stats | `tipcheck/stats.py` | Flagged vs. control group, bootstrap confidence interval, matched pairs, results by score band, SEC suspension matches, crowd-tip outcomes |
 | Market data | `tipcheck/data/` | Massive (formerly Polygon) adapter, SEC EDGAR filings, and the fictional sample market |
 | SEC events | `tipcheck/sec_feeds.py` | Imports SEC trading suspensions and Fair Fund distribution notices |
-| Promoter tracker | `tipcheck/creators/` | Collects posts from RSS, podcast, YouTube and Reddit feeds; transcribes podcast audio with Whisper; Claude extracts stock calls; a person approves each one; calls are scored against the market and the detector |
-| Website | `tipcheck/web/` | Stock check, stock pages, flagged list, tip-and-report flow, promoter report cards, scoreboard, method page, review queue, share cards, phone install |
+| Promoter tracker (off) | `tipcheck/creators/` | Off since December 22, 2026, when creator scorecards were dropped. When on, it collects posts from RSS, podcast, YouTube and Reddit feeds; transcribes podcast audio with Whisper; Claude extracts stock calls; a person approves each one; calls are scored against the market and the detector |
+| Website | `tipcheck/web/` | Stock check, stock pages, flagged list, tip-and-report flow, SEC promoter cases, scoreboard, method page, review queue, share cards, phone install |
 
 ### Pages
 
 - `/` check box, recent flags, most-reported tips, the visitor's watchlist
-- `/stock/XYZ` verdict, warning signs, news check, chart, tips this week, past flags with outcomes and ledger links, SEC actions, early-reporter credit, creator calls
+- `/stock/XYZ` verdict, warning signs, news check, chart, tips this week, past flags with outcomes and ledger links, SEC actions, early-reporter credit
 - `/tip` paste a tip; the message stays in the browser. Shows the verdict and tip count, asks "were you planning to buy?", writes a ready-to-paste SEC report, links the SEC and FBI forms, offers a public handle for credit
-- `/scoreboard`, `/flagged`, `/promoters`, `/promoter/<slug>`, `/method`, `/about`
+- `/scoreboard`, `/flagged`, `/promoters` (SEC cases), `/method`, `/about`, `/privacy`
 - `/admin/review?token=...` review queue for extracted creator calls, and error reports
 - `/api/check/XYZ` JSON for the watchlist and a future Discord bot
 - `/card/XYZ.png` the share image a group chat shows when someone pastes the stock's link
@@ -72,7 +72,7 @@ Any rule change needs a new version string (`tc-1.3`), which starts a new public
 
 ## Promoter tracker workflow
 
-The approved starter roster lives in `tipcheck/creators/roster.py`, and the tracker runs after every nightly scan (`TRACKER=off` turns it off; `python -m tipcheck track` runs it by hand). It also reads paid promoters' own compensation disclosures (`creators/disclosures.py`), turning each disclosed campaign into a pending call. Communities are collected but get no calls and no report card, and a creator's page goes public only after 10 reviewed calls.
+The tracker is off: creator scorecards were dropped on December 22, 2026, and the site shows no creator pages or calls. Its sources are listed in `tipcheck/creators/roster.py`; `TRACKER=on` would run it after a scan, and `python -m tipcheck track` runs it by hand. It also reads paid promoters' own compensation disclosures (`creators/disclosures.py`), turning each disclosed campaign into a pending call. Communities are collected but get no calls.
 
 1. To add a creator, add them to `roster.py` (or to the `creators` and `creator_sources` tables). A YouTube channel feed is `https://www.youtube.com/feeds/videos.xml?channel_id=...`; a Reddit user's is `https://www.reddit.com/user/NAME/submitted.rss`; podcasts and newsletters publish RSS.
 2. `python -m tipcheck collect` pulls new items. For podcasts, `pip install openai-whisper` and run `python -m tipcheck.creators.transcribe`.
