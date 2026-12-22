@@ -9,5 +9,6 @@ CREATE TABLE IF NOT EXISTS subscribers (
   confirm_sent_at TEXT,
   last_levels TEXT NOT NULL DEFAULT '{}' -- JSON {ticker: level} as of the last email
 );
+-- Emails sent per day, plus sign-up counts per day and per visitor code (see countFor in src/index.js).
 CREATE TABLE IF NOT EXISTS sends (day TEXT PRIMARY KEY, count INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
