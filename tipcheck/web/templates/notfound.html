@@ -8,7 +8,6 @@
 <div id="nf-stock" hidden>
   <div class="stockhead">
     <h1 id="nf-ticker"></h1>
-    <span class="px" id="nf-close"></span>
     <span class="small sub" id="nf-date"></span>
   </div>
   <div id="nf-clear" hidden style="margin:1rem 0">
@@ -19,6 +18,7 @@
       <button class="ghost" type="button" id="watch" data-ticker="">{{ icon('eye') }} <span>Watch</span></button>
     </div>
     <p class="small sub" id="share-note" hidden></p>
+    <div id="nf-chart" hidden><h2>{{ icon('chart-line') }} Price and volume</h2><figure class="tv"></figure></div>
     <p class="small sub">No pump pattern isn't a promise that a stock is safe. A hyped stock can start running any day, so check again when someone pushes it. <a href="/method">How it works</a></p>
   </div>
   <div id="nf-none" hidden style="margin:1rem 0">
@@ -33,6 +33,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
+<script src="/static/tv.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -55,14 +56,12 @@
   tcIndex().then(function (idx) {
     var e = idx.stocks[t];
     if (!e) { $("nf-none").hidden = false; return; }
-    var close = e[0], chg = e[1];
-    $("nf-close").textContent = "$" + close.toFixed(close < 1 ? 4 : 2);
-    $("nf-date").textContent = idx.as_of_text + " close";
+    $("nf-date").textContent = "Scored after the " + idx.as_of_text + " close";
     var box = $("nf-clear"); box.hidden = false;
     box.querySelector(".badge").textContent = e[2];
     box.querySelector(".meter i").style.left = Math.max(0, Math.min(100, e[2])) + "%";
-    $("nf-why").textContent = t + " showed none of the warning signs the checker scores on " + idx.as_of_text +
-      (chg == null ? "." : ", when it moved " + (chg >= 0 ? "+" : "\u2212") + Math.abs(chg * 100).toFixed(1) + "%.");
+    $("nf-why").textContent = t + " showed none of the warning signs the checker scores on " + idx.as_of_text + ".";
+    if (e[3]) { $("nf-chart").hidden = false; tcChart($("nf-chart").querySelector("figure"), e[3]); }
     $("nf-tip").href = "/tip?t=" + t;
     $("watch").dataset.ticker = t;
     var s = document.createElement("script"); s.src = "/static/stock.js"; document.body.appendChild(s);

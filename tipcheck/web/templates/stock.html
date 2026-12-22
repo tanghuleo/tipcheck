@@ -7,8 +7,7 @@
 <div class="stockhead">
   <h1>{{ v.ticker }}</h1>
   {% if v.info and v.info.name %}<span class="name">{{ v.info.name }}</span>{% endif %}
-  <span class="px">{{ v.close|price }}</span>
-  <span class="small sub">{{ v.last_day|nice_date }} close</span>
+  <span class="small sub">Scored after the {{ v.last_day|nice_date }} close</span>
 </div>
 
 {% for e in v.events if e.kind in ('suspension', 'charge') %}{% if loop.first %}
@@ -17,8 +16,8 @@
 {% call rating(v.level, vd.score if vd else none, LEVEL_SHORT[v.level], 'Real news found' if vd and vd.news_explains else '') %}
   <dl class="keys">
     {% if v.recent_flag %}
-    <div><dt>Last flagged</dt><dd>{{ v.recent_flag.date.strftime('%b %-d') }}, {{ v.recent_flag.close|price }}</dd></div>
-    <div><dt>Since flag</dt><dd class="{{ v.recent_flag.change|tone }}">{{ v.recent_flag.change|pct }}</dd></div>
+    <div><dt>Last flagged</dt><dd>{{ v.recent_flag.date.strftime('%b %-d') }}</dd></div>
+    <div><dt>Since flag, as of last close</dt><dd class="{{ v.recent_flag.change|tone }}">{{ v.recent_flag.change|pct }}</dd></div>
     {% endif %}
     {% if not static_site %}<div><dt>Tip reports, 7 days</dt><dd class="{{ 'down' if v.tips >= 5 }}">{{ v.tips or 0 }}</dd></div>{% endif %}
   </dl>
@@ -31,12 +30,9 @@
 </div>
 <p class="small sub" id="share-note" hidden></p>
 
-{% if v.chart %}
+{% if v.tv_symbol %}
 <h2>{{ icon('chart-line') }} Price and volume</h2>
-<figure class="figure">
-<div class="chart-lg">{{ v.chart|safe }}</div>
-<div class="chart-sm">{{ v.chart_sm|safe }}</div>
-</figure>
+<figure class="tv" data-tv="{{ v.tv_symbol }}"></figure>
 {% endif %}
 
 {% if vd %}
@@ -68,12 +64,11 @@
 {% if v.flags %}
 <h2>{{ icon('flag') }} Flag history</h2>
 <div class="card table-scroll"><table>
-  <thead><tr><th>Flagged</th><th class="num hide-sm">Price</th><th class="num">Score</th><th class="num">5 days</th><th class="num">30 days</th><th class="num hide-sm">Worst drop</th></tr></thead>
+  <thead><tr><th>Flagged</th><th class="num">Score</th><th class="num">5 days</th><th class="num">30 days</th><th class="num hide-sm">Worst drop</th></tr></thead>
   <tbody>
   {% for f in v.flags %}{% set o5 = f.outcomes.get(5) %}{% set o30 = f.outcomes.get(30) %}
     <tr>
       <td class="nowrap">{{ f.row.scan_date|nice_date }}{% if f.ledger_url %} <a href="{{ f.ledger_url }}" rel="noopener" title="Public record">{{ icon('external-link', 14) }}</a>{% endif %}</td>
-      <td class="num hide-sm">{{ f.row.close|price }}</td>
       <td class="num">{{ f.row.score }}</td>
       <td class="num {{ (o5.ret if o5 else None)|tone }}">{{ (o5.ret if o5 else None)|pct }}</td>
       <td class="num {{ (o30.ret if o30 else None)|tone }}">{{ (o30.ret if o30 else None)|pct }}</td>
@@ -117,4 +112,5 @@
 {% endblock %}
 {% block scripts %}
 <script src="/static/stock.js" defer></script>
+{% if v.tv_symbol %}<script src="/static/tv.js" defer></script>{% endif %}
 {% endblock %}

@@ -28,12 +28,11 @@
     <div class="card table-scroll">
     {% if flagged %}
     <table>
-      <thead><tr><th>Stock</th><th class="hide-sm">45 days</th><th>Flagged</th><th class="num">Jump</th><th class="num hide-sm">Since</th><th class="num">Score</th></tr></thead>
+      <thead><tr><th>Stock</th><th>Flagged</th><th class="num">Jump</th><th class="num hide-sm">Since</th><th class="num">Score</th></tr></thead>
       <tbody>
       {% for f in flagged[:10] %}{% set r = f.row %}
         <tr>
           <td><a class="ticker" href="/stock/{{ r.ticker }}">{{ r.ticker }}</a></td>
-          <td class="hide-sm">{{ f.spark|safe }}</td>
           <td class="nowrap sub">{{ r.scan_date.strftime('%b %-d') }}</td>
           <td class="num up">{{ r.pct_change|pct }}</td>
           <td class="num hide-sm {{ f.since|tone }}">{{ f.since|pct }}</td>
@@ -44,6 +43,7 @@
     </table>
     {% else %}<p class="empty">Nothing flagged this week.</p>{% endif %}
     </div>
+    <p class="small sub hide-sm">Since: change from the flag to the last close.</p>
     <p class="small"><a href="/flagged">All flags {{ icon('arrow-right', 14) }}</a></p>
   </section>
 
