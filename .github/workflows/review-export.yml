@@ -1,0 +1,54 @@
+name: Export calls for review
+
+# One-time, run by hand: copies the promoter tracker's calls out of the cached database for
+# review. The file is encrypted to the reviewer's certificate (reviews/export-cert.pem), so
+# unreviewed claims about named people are never readable in this public repo. It is pushed
+# to the review-export branch only. Delete this workflow once the review is done.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: nightly-scan
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: sqlite:///data/tipcheck.db
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Restore the scan database
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: prices-${{ github.run_id }}
+          restore-keys: prices-
+
+      - name: Export and encrypt
+        run: |
+          python -m tipcheck export-calls --out "$RUNNER_TEMP/calls.json"
+          gzip -9 "$RUNNER_TEMP/calls.json"
+          openssl cms -encrypt -binary -aes256 -outform DER -in "$RUNNER_TEMP/calls.json.gz" \
+            -out "$RUNNER_TEMP/calls.json.gz.cms" reviews/export-cert.pem
+          rm "$RUNNER_TEMP/calls.json.gz"
+
+      - name: Push to the review-export branch
+        run: |
+          git config user.name "tipcheck-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan review-export
+          cp "$RUNNER_TEMP/calls.json.gz.cms" calls.json.gz.cms
+          git add calls.json.gz.cms
+          git commit -m "Encrypted call export"
+          git push -f origin HEAD:review-export
