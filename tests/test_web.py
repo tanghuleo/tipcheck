@@ -19,7 +19,7 @@ def test_pages_load(demo_engine):
     c = client(demo_engine)
     t = flagged_ticker(demo_engine)
     for url in ["/", f"/stock/{t}", "/flagged", "/scoreboard", "/scoreboard?h=5", "/method", "/tip",
-                "/promoters", "/about", "/manifest.webmanifest", "/sw.js", "/sitemap.xml", f"/card/{t}.png",
+                "/promoters", "/about", "/privacy", "/manifest.webmanifest", "/sw.js", "/sitemap.xml", f"/card/{t}.png",
                 "/icons/512.png", "/robots.txt"]:
         r = c.get(url)
         assert r.status_code == 200, url
