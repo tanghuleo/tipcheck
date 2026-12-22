@@ -153,5 +153,20 @@ class MassiveData:
                 return out
             data = self._get(nxt)
 
+    def exchanges(self) -> dict[str, str]:
+        """The exchange code of every listed U.S. stock and fund, used to pick the right chart.
+        About a dozen calls. Over-the-counter stocks aren't included; their bars say so."""
+        out: dict[str, str] = {}
+        data = self._get("/v3/reference/tickers", {"market": "stocks", "active": "true", "limit": 1000})
+        for _ in range(40):
+            for r in data.get("results") or []:
+                if r.get("ticker") and r.get("primary_exchange"):
+                    out[r["ticker"]] = r["primary_exchange"]
+            nxt = data.get("next_url")
+            if not nxt:
+                break
+            data = self._get(nxt)
+        return out
+
     def share_sales(self, ticker: str, start: date, end: date) -> list[NewsItem]:
         return self.edgar.share_sales(ticker, start, end) if self.edgar else []
