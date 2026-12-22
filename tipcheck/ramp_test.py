@@ -192,11 +192,13 @@ def run(out: Path, log=print) -> dict:  # noqa: ANN001
         log(f"held-out case {c['ticker']}")
         held.append(score_case(c, md, plan_start))
     exclude = {c["ticker"] for c in CASES + HELD_OUT}
+    from .ramp_leads import run_leads
+    leads = run_leads(md, plan_start, exclude, log)
     with db.get_engine().connect() as conn:
         log("ordinary recent listings")
         dbt = database_test(conn, exclude)
     result = {"rule": RULE, "run_date": date.today().isoformat(), "design_cases": design,
-              "held_out_cases": held, "recent_listings": dbt}
+              "held_out_cases": held, "forum_leads": leads, "recent_listings": dbt}
     out.mkdir(parents=True, exist_ok=True)
     (out / "ramp-test.json").write_text(json.dumps(result, indent=1, default=str))
     return result
