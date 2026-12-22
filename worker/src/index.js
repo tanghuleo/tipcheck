@@ -14,10 +14,12 @@
 //   DISCORD_BOT_TOKEN   secret: only used to register the /check and /help commands
 //   RESEND_API_KEY      secret: sends the emails
 //   DAILY_EMAIL_CAP     optional, default 90 (Resend's free plan allows 100 a day)
+//   DAILY_SIGNUP_CAP    optional, default 40: how many of those may be sign-up emails, so alerts always have room
 
 const TICKER_RE = /^[A-Z0-9][A-Z0-9.\-]{0,7}$/;
 const EMAIL_RE = /^[^\s@<>()",;:]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
 const MAX_TICKERS = 20;
+const SIGNUPS_PER_VISITOR = 8; // sign-up emails one visitor can cause in a day
 const RANK = { none: 0, clear: 0, warn: 1, pump: 2 };
 const LEVEL_TEXT = {
   pump: "Shows a pump-like pattern",
@@ -33,7 +35,6 @@ export default {
     const url = new URL(req.url);
     try {
       if (url.pathname === "/discord" && req.method === "POST") return await discord(req, env);
-      if (url.pathname === "/discord/setup") return json(await registerCommands(env));
       if (url.pathname === "/alerts/subscribe") return await subscribe(req, env);
       if (url.pathname === "/alerts/confirm") return await confirm(url, env);
       if (url.pathname === "/alerts/unsubscribe") return await unsubscribe(req, url, env);
@@ -46,7 +47,7 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(Promise.allSettled([sendAlerts(env), registerCommands(env)]));
+    ctx.waitUntil(Promise.allSettled([sendAlerts(env), registerCommands(env), forgetVisitors(env)]));
   },
 };
 
@@ -211,15 +212,35 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
-async function emailsLeftToday(env) {
-  const cap = Number(env.DAILY_EMAIL_CAP || 90);
-  const row = await env.DB.prepare("SELECT count FROM sends WHERE day = ?").bind(today()).first();
-  return cap - (row ? row.count : 0);
+// The sends table counts by key: "2026-12-22" is every email that day, "signup:2026-12-22" the sign-up emails,
+// and "signup:2026-12-22:<code>" one visitor's.
+async function countFor(env, key) {
+  const row = await env.DB.prepare("SELECT count FROM sends WHERE day = ?").bind(key).first();
+  return row ? row.count : 0;
 }
 
-async function countSent(env, n) {
+async function addTo(env, key, n) {
   await env.DB.prepare("INSERT INTO sends (day, count) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET count = count + ?")
-    .bind(today(), n, n).run();
+    .bind(key, n, n).run();
+}
+
+async function emailsLeftToday(env) {
+  return Number(env.DAILY_EMAIL_CAP || 90) - await countFor(env, today());
+}
+
+// A code for this visitor that changes every day and can't be turned back into their address. IPv6 visitors hold a
+// whole /64 block, so only its first half counts. The codes are removed by the next day's scheduled run.
+async function visitorCode(req, env) {
+  const ip = req.headers.get("cf-connecting-ip") || "unknown";
+  const who = ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.RESEND_API_KEY || "none"),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${today()} ${who}`)));
+  return [...mac.slice(0, 10)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export async function forgetVisitors(env) {
+  await env.DB.prepare("DELETE FROM sends WHERE day LIKE 'signup:%:%' AND day NOT LIKE ?").bind(`signup:${today()}:%`).run();
 }
 
 export function parseSubscribe(body) {
@@ -248,9 +269,16 @@ async function subscribe(req, env) {
   if (row && row.confirm_sent_at && Date.now() - Date.parse(row.confirm_sent_at) < 10 * 60 * 1000) {
     return json({ ok: true }, 200, h);
   }
-  if (await emailsLeftToday(env) <= 0) {
+  const visitorKey = `signup:${today()}:${await visitorCode(req, env)}`;
+  if (await countFor(env, visitorKey) >= SIGNUPS_PER_VISITOR) {
+    return json({ ok: false, error: "Too many sign-ups from your network today. Please try again tomorrow." }, 429, h);
+  }
+  if (await emailsLeftToday(env) <= 0 || await countFor(env, `signup:${today()}`) >= Number(env.DAILY_SIGNUP_CAP || 40)) {
     return json({ ok: false, error: "Too many sign-ups today. Please try again tomorrow." }, 503, h);
   }
+  // Counted before sending, so several requests at once can't slip past the limits.
+  await addTo(env, visitorKey, 1);
+  await addTo(env, `signup:${today()}`, 1);
   const tok = row ? row.token : token();
   if (row) {
     await env.DB.prepare("UPDATE subscribers SET pending_tickers = ?, confirm_sent_at = ? WHERE email = ?")
@@ -329,20 +357,24 @@ export async function sendAlerts(env) {
 
   const subs = (await env.DB.prepare("SELECT email, tickers, token, last_levels FROM subscribers WHERE confirmed = 1").all()).results || [];
   const base = env.WORKER_URL || "";
+  const left = await emailsLeftToday(env);
   const mails = [];
   const updates = [];
+  let skipped = 0;
   for (const s of subs) {
     const { changes, next } = changesFor(s, levels);
+    // Over the day's limit: leave this person's last levels as they were, so a later run still tells them.
+    if (changes.length && mails.length >= left) { skipped++; continue; }
     updates.push(env.DB.prepare("UPDATE subscribers SET last_levels = ? WHERE email = ?").bind(JSON.stringify(next), s.email));
     if (changes.length) mails.push(alertEmail(env, s.email, changes, levels, `${base}/alerts/unsubscribe?t=${s.token}`));
   }
-  const left = await emailsLeftToday(env);
-  const batch = mails.slice(0, Math.max(0, left));
-  if (batch.length && !(await sendEmails(env, batch))) return { sent: 0, reason: "email service failed" };
+  if (mails.length && !(await sendEmails(env, mails))) return { sent: 0, reason: "email service failed" };
   if (updates.length) await env.DB.batch(updates);
-  await env.DB.prepare("INSERT INTO meta (key, value) VALUES ('alerts_as_of', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-    .bind(levels.as_of).run();
-  return { sent: batch.length, skipped_over_cap: mails.length - batch.length };
+  if (!skipped) {
+    await env.DB.prepare("INSERT INTO meta (key, value) VALUES ('alerts_as_of', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .bind(levels.as_of).run();
+  }
+  return { sent: mails.length, skipped_over_cap: skipped };
 }
 
 // ---- email content and sending ----------------------------------------------------------------
@@ -398,7 +430,7 @@ async function sendEmails(env, mails) {
       console.error("resend", resp.status, await resp.text());
       return false;
     }
-    await countSent(env, chunk.length);
+    await addTo(env, today(), chunk.length);
   }
   return true;
 }
