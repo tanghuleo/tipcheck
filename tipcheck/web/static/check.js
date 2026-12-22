@@ -20,8 +20,7 @@
         if (!e) { return { ticker: t, known: false }; }
         return {
           ticker: t, known: true, level: "clear", headline: idx.clear_text, score: e[2],
-          as_of: idx.as_of, as_of_text: idx.as_of_text, close: e[0], day_change: e[1],
-          reasons: [], news_explains: false, tips_this_week: 0, company: null,
+          as_of: idx.as_of, as_of_text: idx.as_of_text, reasons: [], news_explains: false, tips_this_week: 0, company: null,
           url: idx.site_url + "/stock/" + t, record: idx.record, detector_version: idx.detector_version
         };
       });

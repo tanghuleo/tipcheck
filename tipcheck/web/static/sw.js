@@ -1,7 +1,7 @@
 // Service worker: keeps the app shell available offline and makes the site installable.
 // Verdicts always come from the network, so a cached page never shows stale data as current.
-var CACHE = "tipcheck-v6";
-var SHELL = ["/static/site.css", "/static/tip.js", "/static/stock.js", "/static/home.js", "/offline", "/icons/192.png"];
+var CACHE = "tipcheck-v7";
+var SHELL = ["/static/site.css", "/static/tip.js", "/static/stock.js", "/static/home.js", "/static/tv.js", "/offline", "/icons/192.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

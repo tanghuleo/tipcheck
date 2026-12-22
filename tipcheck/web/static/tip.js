@@ -119,7 +119,7 @@
     if (msg.value.trim()) { d.push("The message said:\n\"" + msg.value.trim() + "\""); }
     d.push("Returns or deadlines they promised: [fill in]\nDid I buy? [yes or no; if yes, how much and through which broker]");
     if (c.known) {
-      d.push("Trading in " + t + " as of " + (c.as_of_text || c.as_of) + ": closed at $" + Number(c.close).toFixed(c.close < 1 ? 4 : 2) + ".\n" +
+      d.push("Trading in " + t + " as of " + (c.as_of_text || c.as_of) + ":\n" +
         reasons.map(function (r) { return "- " + r; }).join("\n") +
         "\nSource: " + c.url + " (pattern score " + c.score + "/100; a warning sign, not a finding of fraud)");
     }
