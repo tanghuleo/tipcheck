@@ -107,3 +107,28 @@ def app_icon(size: int, maskable: bool = False) -> bytes:
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()
+
+
+def site_card(site: str) -> bytes:
+    """The share picture for pages without a stock card of their own (home, track record...)."""
+    w, h = 1200, 630
+    img = Image.new("RGB", (w, h), WHITE)
+    d = ImageDraw.Draw(img)
+    bold = "public-sans-latin-700-normal.woff"
+    reg = "public-sans-latin-400-normal.woff"
+    _logo(d, 56, 44, 52)
+    d.text((124, 52), site, font=_font(bold, 34), fill=INK)
+    d.text((56, 190), "Got a stock tip?", font=_font(bold, 84), fill=INK)
+    d.text((56, 300), "Check in seconds whether it trades like a pump-and-dump.",
+           font=_wrap_fit(d, "Check in seconds whether it trades like a pump-and-dump.", reg, 40, w - 112), fill=INK)
+    span, my = w - 112, 420
+    for lo, hi, c in ZONES:
+        d.rectangle([56 + span * lo / 100 + (3 if lo else 0), my, 56 + span * hi / 100, my + 14], fill=c)
+    for lo, hi, _ in ZONES:
+        name = {0: "Normal", 35: "Watch", 60: "Flagged"}[lo]
+        d.text((56 + span * (lo + hi) / 200, my + 30), name, font=_font(reg, 26), fill=SUB, anchor="ma")
+    d.text((56, h - 70), "Free. Every U.S. stock, scanned every weeknight. Not investment advice.",
+           font=_font(reg, 24), fill=SUB)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", compress_level=3)
+    return buf.getvalue()

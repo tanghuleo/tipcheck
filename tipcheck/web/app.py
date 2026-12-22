@@ -19,7 +19,8 @@ from sqlalchemy import and_, func, select
 
 from .. import db, stats, store
 from ..config import settings
-from ..creators.score import all_cards, is_public, report_card
+from .. import backtest, promoter_cases
+from ..creators.score import MIN_PUBLIC_CALLS, all_cards, is_public, report_card
 from ..data.base import get_market_data
 from ..detector.base import (
     FLAG_THRESHOLD, LEVEL_TEXT, WARN_THRESHOLD, Signal, Verdict, level_for, load_detector,
@@ -60,7 +61,15 @@ def money(v) -> str:  # noqa: ANN001
         return f"${v / 1e9:,.1f} billion"
     if v >= 1e6:
         return f"${v / 1e6:,.0f} million"
+    if v == 0:
+        return "$0"
     return f"${v:,.2f}" if v >= 1 else f"${v:.3f}"
+
+
+def tidy(text) -> str:  # noqa: ANN001
+    """Signal details saved by the detector, made readable: a company worth under half a
+    million dollars was written as "about $0 million"."""
+    return re.sub(r"market value about \$0 million", "market value under $0.5 million", str(text or ""))
 
 
 def price(v) -> str:  # noqa: ANN001
@@ -93,7 +102,7 @@ def flagged_url(page: int) -> str:
     return f"/flagged?page={page}"
 
 
-templates.env.filters.update(pct=pct, money=money, price=price, nice_date=nice_date, tone=tone)
+templates.env.filters.update(pct=pct, money=money, price=price, nice_date=nice_date, tone=tone, tidy=tidy)
 templates.env.globals.update(
     settings=settings, LEVEL_TEXT=LEVEL_TEXT, level_for=level_for, CHANNELS=CHANNELS,
     FLAG_THRESHOLD=FLAG_THRESHOLD, WARN_THRESHOLD=WARN_THRESHOLD, icon=icon,
@@ -148,7 +157,8 @@ def cached(key: str, ttl: float, fn):  # noqa: ANN001
 
 
 def scoreboard(conn, horizon: int = 30):  # noqa: ANN001
-    return cached(f"sb{horizon}", 600, lambda: stats.scoreboard(conn, horizon))
+    # Only the current detector counts: earlier versions re-scored the same days while it was built.
+    return cached(f"sb{horizon}", 600, lambda: stats.scoreboard(conn, horizon, version=detector().version))
 
 
 def record_line(conn) -> str:  # noqa: ANN001
@@ -292,12 +302,15 @@ def verdict_reasons(view: dict) -> list[str]:
 # ---- pages ------------------------------------------------------------------------------------
 def recent_flags(conn, last_day, n_scans: int = 5, with_spark: bool = False) -> list[dict]:  # noqa: ANN001
     """Stocks flagged in the last few scans, newest flag per stock, with the move since."""
+    version = detector().version
     recent_days = [r[0] for r in conn.execute(
-        select(db.scans.c.date).order_by(db.scans.c.date.desc()).limit(n_scans))]
+        select(db.scans.c.date).where(db.scans.c.detector_version == version)
+        .order_by(db.scans.c.date.desc()).limit(n_scans))]
     if not recent_days:
         return []
     rows = conn.execute(
-        select(db.scores).where(db.scores.c.flagged.is_(True), db.scores.c.scan_date.in_(recent_days))
+        select(db.scores).where(db.scores.c.flagged.is_(True), db.scores.c.scan_date.in_(recent_days),
+                                db.scores.c.detector_version == version)
         .order_by(db.scores.c.scan_date.desc(), db.scores.c.score.desc())).all()
     out, seen = [], set()
     for r in rows:
@@ -393,13 +406,14 @@ def _short_record(conn) -> str:  # noqa: ANN001
 def flagged_list(request: Request, page: int = 1):
     per = 50
     with db.get_engine().connect() as conn:
-        rows = conn.execute(select(db.scores).where(db.scores.c.flagged.is_(True))
+        current = (db.scores.c.flagged.is_(True)) & (db.scores.c.detector_version == detector().version)
+        rows = conn.execute(select(db.scores).where(current)
                             .order_by(db.scores.c.scan_date.desc(), db.scores.c.score.desc())
                             .limit(per).offset((page - 1) * per)).all()
         results = {}
         for r in rows:
             results[r.id] = outcomes_for(conn, r.id)
-        total = conn.execute(select(func.count()).select_from(db.scores).where(db.scores.c.flagged.is_(True))).scalar()
+        total = conn.execute(select(func.count()).select_from(db.scores).where(current)).scalar()
     return render(request, "flagged.html", rows=rows, results=results, page=page,
                   pages=max(1, -(-total // per)), total=total)
 
@@ -410,13 +424,27 @@ def scoreboard_page(request: Request, h: int = 30):
         h = 30
     with db.get_engine().connect() as conn:
         sb = scoreboard(conn, h)
-        scans = conn.execute(select(db.scans).order_by(db.scans.c.date.desc()).limit(10)).all()
+        scans = conn.execute(select(db.scans).where(db.scans.c.detector_version == detector().version)
+                             .order_by(db.scans.c.date.desc()).limit(10)).all()
+        live_start = conn.execute(select(func.min(db.scans.c.date)).where(
+            db.scans.c.mode == "live", db.scans.c.detector_version == detector().version)).scalar()
         planning = conn.execute(select(func.count()).select_from(db.decisions).where(db.decisions.c.was_planning.is_(True))).scalar()
         changed = conn.execute(select(func.count()).select_from(db.decisions).where(
             db.decisions.c.was_planning.is_(True), db.decisions.c.still_planning.is_(False))).scalar()
         avoided = _avoided(conn)
     return render(request, "scoreboard.html", sb=sb, h=h, chart=charts.band_bars(sb.bands), scans=scans,
-                  planning=planning, changed=changed, avoided=avoided, ledger_url=ledger_url)
+                  planning=planning, changed=changed, avoided=avoided, ledger_url=ledger_url,
+                  bt=backtest.load(), live_start=live_start,
+                  first_results=add_trading_days(live_start, h) if live_start else None)
+
+
+def add_trading_days(day: date, n: int) -> date:
+    """Roughly when a flag made on `day` gets its n-trading-day result (weekdays only)."""
+    while n:
+        day += timedelta(days=1)
+        if day.weekday() < 5:
+            n -= 1
+    return day
 
 
 def _avoided(conn) -> float:  # noqa: ANN001
@@ -452,8 +480,15 @@ def tip_page(request: Request, t: str = "", text: str = "", title: str = "", url
 def promoters(request: Request):
     with db.get_engine().connect() as conn:
         cards_ = cached("cards", 600, lambda: all_cards(conn))
+        watched = conn.execute(select(func.count()).select_from(db.creators)
+                               .where(db.creators.c.platform != "community")).scalar() or 0
+        n_calls = conn.execute(select(func.count()).select_from(db.calls)).scalar() or 0
+        n_checked = conn.execute(select(func.count()).select_from(db.calls)
+                                 .where(db.calls.c.status != "pending")).scalar() or 0
     cards_ = sorted(cards_, key=lambda c: -(c.creator.get("followers") or 0))
-    return render(request, "promoters.html", cards=cards_)
+    return render(request, "promoters.html", cards=cards_, sec_cases=promoter_cases.CASES,
+                  status_tone=promoter_cases.STATUS_TONE, watched=watched, n_calls=n_calls,
+                  n_checked=n_checked, min_calls=MIN_PUBLIC_CALLS)
 
 
 @app.get("/promoter/{slug}", response_class=HTMLResponse)
@@ -693,6 +728,13 @@ def icon(name: str):
     if name not in files:
         raise HTTPException(404)
     return _brand(files[name], "image/png")
+
+
+@app.get("/og.png")
+def og_card():
+    """The picture shown when someone shares a page that has no stock card of its own."""
+    return Response(cards.site_card(settings.site_name), media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/favicon.svg")

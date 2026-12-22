@@ -134,7 +134,8 @@ def _build(out, live_news, settings, web, db, store, all_cards, get_market_data,
             select(db.scores.c.ticker).where(db.scores.c.flagged.is_(True)).distinct()))
         slugs = [c.creator["slug"] for c in all_cards(conn)]
         n_flags = conn.execute(select(func.count()).select_from(db.scores)
-                               .where(db.scores.c.flagged.is_(True))).scalar() or 0
+                               .where(db.scores.c.flagged.is_(True),
+                                      db.scores.c.detector_version == det.version)).scalar() or 0
         record = web.record_line(conn)
 
     client = TestClient(web.app)
@@ -154,7 +155,7 @@ def _build(out, live_news, settings, web, db, store, all_cards, get_market_data,
                       ("/manifest.webmanifest", "manifest.webmanifest"), ("/sw.js", "sw.js"),
                       ("/robots.txt", "robots.txt"), ("/sitemap.xml", "sitemap.xml"),
                       ("/favicon.ico", "favicon.ico"), ("/favicon.svg", "favicon.svg"),
-                      ("/apple-touch-icon.png", "apple-touch-icon.png")]:
+                      ("/apple-touch-icon.png", "apple-touch-icon.png"), ("/og.png", "og.png")]:
         page(url, dest)
     for p in range(2, max(1, -(-n_flags // 50)) + 1):
         page(f"/flagged?page={p}", f"flagged/{p}.html")
