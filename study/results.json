@@ -54,7 +54,6 @@
    "days": [],
    "collapse": {
     "peak_day": "2025-01-28",
-    "peak_close": 625.6,
     "day": "2025-01-30",
     "how": "closed at 2% of the peak"
    },
@@ -110,7 +109,6 @@
    "days": [],
    "collapse": {
     "peak_day": "2025-01-16",
-    "peak_close": 16.08,
     "day": "2025-01-17",
     "how": "closed at 28% of the peak"
    },
@@ -165,7 +163,6 @@
    "days": [
     {
      "date": "2025-04-15",
-     "close": 79.75,
      "pct_change": 2.991,
      "score": 100,
      "level": "pump",
@@ -186,7 +183,6 @@
     },
     {
      "date": "2025-04-24",
-     "close": 69.25,
      "pct_change": 0.3254,
      "score": 59,
      "level": "warn",
@@ -203,7 +199,6 @@
     },
     {
      "date": "2025-05-07",
-     "close": 93.75,
      "pct_change": 0.2563,
      "score": 55,
      "level": "warn",
@@ -220,7 +215,6 @@
    ],
    "collapse": {
     "peak_day": "2025-06-25",
-    "peak_close": 225.5,
     "day": "2025-06-26",
     "how": "closed at 6% of the peak"
    },
@@ -251,7 +245,6 @@
    "first_warning": {
     "date": "2025-04-15",
     "score": 100,
-    "close": 79.75,
     "trading_days_before_collapse": 49,
     "trading_days_before_action": 51,
     "before_peak": true,
@@ -261,7 +254,6 @@
    "first_flag": {
     "date": "2025-04-15",
     "score": 100,
-    "close": 79.75,
     "trading_days_before_collapse": 49,
     "trading_days_before_action": 51,
     "before_peak": true,
@@ -284,7 +276,6 @@
    "days": [],
    "collapse": {
     "peak_day": "2025-08-14",
-    "peak_close": 75.2,
     "day": "2025-08-15",
     "how": "closed at 13% of the peak"
    },
@@ -339,7 +330,6 @@
    "days": [],
    "collapse": {
     "peak_day": "2025-09-09",
-    "peak_close": 96.5,
     "day": "2025-10-02",
     "how": "closed at 15% of the peak"
    },
@@ -392,7 +382,6 @@
    "days": [],
    "collapse": {
     "peak_day": "2025-10-07",
-    "peak_close": 7.65,
     "day": "2025-10-09",
     "how": "closed at 16% of the peak"
    },
@@ -446,7 +435,6 @@
    "days": [
     {
      "date": "2025-05-08",
-     "close": 1.06,
      "pct_change": 0.457,
      "score": 94,
      "level": "pump",
@@ -464,7 +452,6 @@
     },
     {
      "date": "2025-09-09",
-     "close": 207,
      "pct_change": 17.3673,
      "score": 59,
      "level": "warn",
@@ -483,7 +470,6 @@
    ],
    "collapse": {
     "peak_day": "2025-09-09",
-    "peak_close": 207,
     "day": "2025-09-10",
     "how": "fell -47% in one day"
    },
@@ -516,7 +502,6 @@
    "first_warning": {
     "date": "2025-05-08",
     "score": 94,
-    "close": 1.06,
     "trading_days_before_collapse": 85,
     "trading_days_before_action": 97,
     "before_peak": true,
@@ -526,7 +511,6 @@
    "first_flag": {
     "date": "2025-05-08",
     "score": 94,
-    "close": 1.06,
     "trading_days_before_collapse": 85,
     "trading_days_before_action": 97,
     "before_peak": true,
@@ -549,7 +533,6 @@
    "days": [
     {
      "date": "2025-06-20",
-     "close": 8.7,
      "pct_change": 0.2572,
      "score": 55,
      "level": "warn",
@@ -565,7 +548,6 @@
     },
     {
      "date": "2025-06-30",
-     "close": 11.4,
      "pct_change": 0.4214,
      "score": 59,
      "level": "warn",
@@ -582,7 +564,6 @@
     },
     {
      "date": "2025-07-11",
-     "close": 16.5,
      "pct_change": 0.2962,
      "score": 59,
      "level": "warn",
@@ -599,7 +580,6 @@
    ],
    "collapse": {
     "peak_day": "2025-07-30",
-    "peak_close": 26,
     "day": "2025-08-06",
     "how": "closed at 41% of the peak"
    },
@@ -634,7 +614,6 @@
    "first_warning": {
     "date": "2025-06-20",
     "score": 55,
-    "close": 8.7,
     "trading_days_before_collapse": 32,
     "trading_days_before_action": 68,
     "before_peak": true,
@@ -658,7 +637,6 @@
    "days": [],
    "collapse": {
     "peak_day": "2025-07-15",
-    "peak_close": 13.97,
     "day": "2025-07-17",
     "how": "closed at 47% of the peak"
    },
@@ -714,7 +692,6 @@
    "days": [],
    "collapse": {
     "peak_day": "2025-10-03",
-    "peak_close": 17.5,
     "day": null,
     "how": "no trading after the peak (suspended)"
    },
@@ -770,7 +747,6 @@
    "days": [],
    "collapse": {
     "peak_day": "2025-09-30",
-    "peak_close": 16.98,
     "day": null,
     "how": "did not halve within the window"
    },
@@ -827,7 +803,6 @@
    "days": [],
    "collapse": {
     "peak_day": "2025-10-03",
-    "peak_close": 9.3,
     "day": null,
     "how": "did not halve within the window"
    },
@@ -881,7 +856,6 @@
    "days": [],
    "collapse": {
     "peak_day": "2025-10-07",
-    "peak_close": 17.76,
     "day": null,
     "how": "did not halve within the window"
    },
@@ -938,7 +912,6 @@
    "days": [
     {
      "date": "2025-07-30",
-     "close": 7.63,
      "pct_change": 0.2111,
      "score": 84,
      "level": "pump",
@@ -956,7 +929,6 @@
     },
     {
      "date": "2025-10-02",
-     "close": 12.69,
      "pct_change": 0.2297,
      "score": 59,
      "level": "warn",
@@ -974,7 +946,6 @@
    ],
    "collapse": {
     "peak_day": "2025-10-02",
-    "peak_close": 12.69,
     "day": null,
     "how": "did not halve within the window"
    },
@@ -1007,7 +978,6 @@
    "first_warning": {
     "date": "2025-07-30",
     "score": 84,
-    "close": 7.63,
     "trading_days_before_action": 54,
     "before_peak": true,
     "close_vs_peak": 0.601
@@ -1015,7 +985,6 @@
    "first_flag": {
     "date": "2025-07-30",
     "score": 84,
-    "close": 7.63,
     "trading_days_before_action": 54,
     "before_peak": true,
     "close_vs_peak": 0.601
@@ -1036,7 +1005,6 @@
    "days": [
     {
      "date": "2025-09-02",
-     "close": 3.34,
      "pct_change": 0.7041,
      "score": 100,
      "level": "pump",
@@ -1055,7 +1023,6 @@
     },
     {
      "date": "2025-09-18",
-     "close": 2.74,
      "pct_change": 0.3564,
      "score": 72,
      "level": "pump",
@@ -1073,7 +1040,6 @@
    ],
    "collapse": {
     "peak_day": "2025-10-20",
-    "peak_close": 3.75,
     "day": null,
     "how": "did not halve within the window"
    },
@@ -1106,7 +1072,6 @@
    "first_warning": {
     "date": "2025-09-02",
     "score": 100,
-    "close": 3.34,
     "trading_days_before_action": 36,
     "before_peak": true,
     "close_vs_peak": 0.891
@@ -1114,7 +1079,6 @@
    "first_flag": {
     "date": "2025-09-02",
     "score": 100,
-    "close": 3.34,
     "trading_days_before_action": 36,
     "before_peak": true,
     "close_vs_peak": 0.891
@@ -1135,7 +1099,6 @@
    "days": [],
    "collapse": {
     "peak_day": "2025-11-11",
-    "peak_close": 29.355,
     "day": null,
     "how": "no trading after the peak (suspended)"
    },
@@ -1190,7 +1153,6 @@
    "days": [
     {
      "date": "2025-10-01",
-     "close": 2.96,
      "pct_change": 0.2129,
      "score": 76,
      "level": "pump",
@@ -1208,7 +1170,6 @@
     },
     {
      "date": "2025-10-24",
-     "close": 5.29,
      "pct_change": 0.7692,
      "score": 100,
      "level": "pump",
@@ -1229,7 +1190,6 @@
     },
     {
      "date": "2025-11-04",
-     "close": 7.1,
      "pct_change": 0.2862,
      "score": 59,
      "level": "warn",
@@ -1247,7 +1207,6 @@
    ],
    "collapse": {
     "peak_day": "2025-11-12",
-    "peak_close": 13.63,
     "day": null,
     "how": "did not halve within the window"
    },
@@ -1280,7 +1239,6 @@
    "first_warning": {
     "date": "2025-10-01",
     "score": 76,
-    "close": 2.96,
     "trading_days_before_action": 32,
     "before_peak": true,
     "close_vs_peak": 0.217
@@ -1288,7 +1246,6 @@
    "first_flag": {
     "date": "2025-10-01",
     "score": 76,
-    "close": 2.96,
     "trading_days_before_action": 32,
     "before_peak": true,
     "close_vs_peak": 0.217
@@ -1309,7 +1266,6 @@
    "days": [
     {
      "date": "2025-10-17",
-     "close": 1.69,
      "pct_change": 0.2519,
      "score": 82,
      "level": "pump",
@@ -1326,7 +1282,6 @@
     },
     {
      "date": "2025-11-12",
-     "close": 1.94,
      "pct_change": 0.4161,
      "score": 82,
      "level": "pump",
@@ -1343,7 +1298,6 @@
     },
     {
      "date": "2025-11-13",
-     "close": 2.48,
      "pct_change": 0.2784,
      "score": 90,
      "level": "pump",
@@ -1360,7 +1314,6 @@
     },
     {
      "date": "2025-11-18",
-     "close": 2.92,
      "pct_change": 0.2016,
      "score": 59,
      "level": "warn",
@@ -1376,7 +1329,6 @@
     },
     {
      "date": "2025-11-19",
-     "close": 3.84,
      "pct_change": 0.3151,
      "score": 90,
      "level": "pump",
@@ -1393,7 +1345,6 @@
     },
     {
      "date": "2025-11-20",
-     "close": 4.83,
      "pct_change": 0.2578,
      "score": 90,
      "level": "pump",
@@ -1411,7 +1362,6 @@
    ],
    "collapse": {
     "peak_day": "2025-12-04",
-    "peak_close": 6.76,
     "day": null,
     "how": "no trading after the peak (suspended)"
    },
@@ -1442,7 +1392,6 @@
    "first_warning": {
     "date": "2025-10-17",
     "score": 82,
-    "close": 1.69,
     "trading_days_before_action": 33,
     "before_peak": true,
     "close_vs_peak": 0.25
@@ -1450,7 +1399,6 @@
    "first_flag": {
     "date": "2025-10-17",
     "score": 82,
-    "close": 1.69,
     "trading_days_before_action": 33,
     "before_peak": true,
     "close_vs_peak": 0.25
@@ -1471,7 +1419,6 @@
    "days": [],
    "collapse": {
     "peak_day": "2026-01-09",
-    "peak_close": 7.14,
     "day": null,
     "how": "did not halve within the window"
    },
@@ -1532,7 +1479,6 @@
    "days": [
     {
      "date": "2026-01-09",
-     "close": 7.5,
      "pct_change": 0.2864,
      "score": 59,
      "level": "warn",
@@ -1548,7 +1494,6 @@
     },
     {
      "date": "2026-01-29",
-     "close": 86.36,
      "pct_change": 8.8923,
      "score": 59,
      "level": "warn",
@@ -1567,7 +1512,6 @@
    ],
    "collapse": {
     "peak_day": "2026-01-30",
-    "peak_close": 172.84,
     "day": null,
     "how": "no trading after the peak (suspended)"
    },
@@ -1600,7 +1544,6 @@
    "first_warning": {
     "date": "2026-01-09",
     "score": 59,
-    "close": 7.5,
     "trading_days_before_action": 14,
     "before_peak": true,
     "close_vs_peak": 0.043
@@ -1622,7 +1565,6 @@
    "days": [],
    "collapse": {
     "peak_day": "2026-01-23",
-    "peak_close": 4.89,
     "day": "2026-01-26",
     "how": "closed at 45% of the peak"
    },
@@ -1675,7 +1617,6 @@
    "days": [
     {
      "date": "2026-04-28",
-     "close": 3.99,
      "pct_change": 0.3571,
      "score": 45,
      "level": "warn",
@@ -1690,7 +1631,6 @@
     },
     {
      "date": "2026-08-24",
-     "close": 6.1,
      "pct_change": 0.309,
      "score": 59,
      "level": "warn",
@@ -1707,7 +1647,6 @@
    ],
    "collapse": {
     "peak_day": "2026-09-29",
-    "peak_close": 34.795,
     "day": null,
     "how": "did not halve within the window"
    },
@@ -1742,7 +1681,6 @@
    "first_warning": {
     "date": "2026-04-28",
     "score": 45,
-    "close": 3.99,
     "trading_days_before_action": 106,
     "before_peak": true,
     "close_vs_peak": 0.115
@@ -1764,7 +1702,6 @@
    "days": [
     {
      "date": "2026-06-23",
-     "close": 5.169,
      "pct_change": 0.2974,
      "score": 96,
      "level": "pump",
@@ -1782,7 +1719,6 @@
     },
     {
      "date": "2026-06-24",
-     "close": 6.549,
      "pct_change": 0.267,
      "score": 100,
      "level": "pump",
@@ -1800,7 +1736,6 @@
     },
     {
      "date": "2026-08-03",
-     "close": 4.134,
      "pct_change": 0.8723,
      "score": 100,
      "level": "pump",
@@ -1818,7 +1753,6 @@
     },
     {
      "date": "2026-08-10",
-     "close": 3.81,
      "pct_change": 0.2212,
      "score": 40,
      "level": "warn",
@@ -1832,7 +1766,6 @@
     },
     {
      "date": "2026-09-09",
-     "close": 8.274,
      "pct_change": 1.747,
      "score": 100,
      "level": "pump",
@@ -1851,7 +1784,6 @@
    ],
    "collapse": {
     "peak_day": "2026-09-09",
-    "peak_close": 8.274,
     "day": "2026-09-15",
     "how": "closed at 47% of the peak"
    },
@@ -1882,7 +1814,6 @@
    "first_warning": {
     "date": "2026-06-23",
     "score": 96,
-    "close": 5.169,
     "trading_days_before_collapse": 57,
     "trading_days_before_action": 120,
     "before_peak": true,
@@ -1892,7 +1823,6 @@
    "first_flag": {
     "date": "2026-06-23",
     "score": 96,
-    "close": 5.169,
     "trading_days_before_collapse": 57,
     "trading_days_before_action": 120,
     "before_peak": true,
