@@ -1,7 +1,7 @@
 """Second held-out set for the ramp-1 test: tickers taken from a public post by a group of
 people who say they lost money in these stocks. Claims, not findings: a ticker here is a lead
 to check against price data, nothing more. Never shown on the site, and results are printed
-as counts only.
+as counts only. The list itself is kept outside this repo.
 
 Fixed before running (this commit is the record):
   - Leads already used anywhere in the ramp-1 test (design or held-out) are skipped.
@@ -21,12 +21,9 @@ from datetime import date, timedelta
 from .ramp_test import COLLAPSE_LOOKBACK, LEAD_DAYS, MAX_AGE, OUTCOME_DAYS, UNKNOWN_AGE_MARGIN, triggers
 
 SOURCE = "public post in a stock-scam victims' forum, December 2025"
-LEADS = sorted(set("""
-AGMH AIHS APM ARBB AXG BAOS BQ BTOG CCHH CCTG CHOW CJET CLEU CRE CUPR DKI DLXY DOGZ DTCK EDHL
-EFTY ELPW EMPG ENGS EPSM EZH FATN FCHL FLYE FMFC HCHL JYD JDZG KXIN LAWR LHAI LXEH LZMH MAGH
-MAMK MCTA MGN MGNC MIMI MLGO MSGY NUTR OST OTH OWLS PC PCLA PLTS PMEC PMI POAS POM PTHL PTLE
-PTNM QMMM RAY RITR ROMA RYDE RYOJ SDM STFS SXTC SWIN THH TROO UFG VNTG XTKG YMAT NCI TCGL
-""".split()))
+# The ticker list is kept privately, not in this public repo: they are unverified claims
+# about named companies. The counts from the run on December 22, 2026 are in its log.
+LEADS: list[str] = []
 
 
 def first_collapse(bars) -> int | None:  # noqa: ANN001
