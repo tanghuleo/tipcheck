@@ -9,6 +9,7 @@
   extract                       pull stock calls out of new creator items into the review queue
   track                         seed the creator roster, collect feeds and paid-promotion disclosures,
                                 extract calls (also runs after every scan unless TRACKER=off)
+  export-calls                  write every creator call and its post to a JSON file, for review
   verify-ledger                 check every ledger file against its fingerprint
   check-detector                sanity-check the configured detector on the sample market
   demo                          build a demo database from the fictional sample market
@@ -131,6 +132,16 @@ def cmd_extract(args) -> None:
         print(f"{extract_pending(conn, limit=args.limit)} claims added to the review queue")
 
 
+def cmd_export_calls(args) -> None:
+    import json
+    from .creators.reviews import export_calls
+    with db.get_engine().begin() as conn:
+        rows = export_calls(conn)
+    with open(args.out, "w", encoding="utf-8") as f:
+        json.dump(rows, f, ensure_ascii=False)
+    print(f"{len(rows)} calls written to {args.out}")
+
+
 def cmd_verify(args) -> None:
     problems = ledger.verify()
     if problems:
@@ -182,7 +193,11 @@ def cmd_study(args) -> None:
 
 def cmd_build(args) -> None:
     from pathlib import Path
+    from .creators.reviews import apply_reviews
     from .web.build import build
+    # Reviews committed since the last nightly run show up on this build, not a day later.
+    with db.get_engine().begin() as conn:
+        print(f"{apply_reviews(conn)} call reviews applied")
     build(Path(args.out), live_news=not args.no_news)
 
 
@@ -198,6 +213,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("collect").set_defaults(fn=cmd_collect)
     sub.add_parser("track").set_defaults(fn=cmd_track)
     s = sub.add_parser("extract"); s.add_argument("--limit", type=int, default=50); s.set_defaults(fn=cmd_extract)
+    s = sub.add_parser("export-calls"); s.add_argument("--out", default="calls.json"); s.set_defaults(fn=cmd_export_calls)
     sub.add_parser("verify-ledger").set_defaults(fn=cmd_verify)
     sub.add_parser("check-detector").set_defaults(fn=cmd_check_detector)
     s = sub.add_parser("demo"); s.add_argument("--days", type=int, default=260); s.set_defaults(fn=cmd_demo)
