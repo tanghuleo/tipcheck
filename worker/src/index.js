@@ -1,4 +1,4 @@
-// TipChecker helper Worker: the Discord /check command and email alerts for watchlists.
+// TipChecker helper Worker: the Discord /check and /help commands and email alerts for watchlists.
 //
 // The website itself is static (GitHub Pages). This Worker only reads the site's public JSON
 // (api/check/T.json, api/index.json, api/levels.json) and keeps one small table of email
@@ -11,7 +11,7 @@
 //   MAIL_FROM           "TipChecker <alerts@moneysenselab.com>"
 //   DISCORD_APP_ID      Discord application ID (not secret)
 //   DISCORD_PUBLIC_KEY  Discord application public key (not secret)
-//   DISCORD_BOT_TOKEN   secret: only used to register the /check command
+//   DISCORD_BOT_TOKEN   secret: only used to register the /check and /help commands
 //   RESEND_API_KEY      secret: sends the emails
 //   DAILY_EMAIL_CAP     optional, default 90 (Resend's free plan allows 100 a day)
 
@@ -119,6 +119,7 @@ async function discord(req, env) {
     const opt = (msg.data.options || []).find((o) => o.name === "ticker");
     return json({ type: 4, data: await checkReply(env, opt && opt.value) });
   }
+  if (msg.type === 2 && msg.data && msg.data.name === "help") return json({ type: 4, data: helpReply(env) });
   return json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
 }
 
@@ -144,12 +145,41 @@ export async function checkReply(env, raw) {
   };
 }
 
+export function helpReply(env) {
+  const base = site(env);
+  return {
+    embeds: [{
+      title: "TipChecker: check a stock tip before you buy",
+      url: base,
+      description: [
+        "**/check XYZ** shows whether a stock is moving like a pump-and-dump, with its score out of 100 and the reasons.",
+        "",
+        `• **${LEVEL_TEXT.pump}**: several strong warning signs at once.`,
+        `• **${LEVEL_TEXT.warn}**: worth a closer look before buying.`,
+        `• **${LEVEL_TEXT.clear}**: the latest scan found no pump pattern.`,
+        "",
+        "Each night TipChecker scans every U.S. stock and scores the ones that jumped, looking at the size of the move and volume, missing news, share sales and reverse splits.",
+        `How it works: ${base}/method`,
+      ].join("\n"),
+      color: COLORS.clear,
+      footer: { text: DISCLAIMER },
+    }],
+    flags: 64,
+    allowed_mentions: { parse: [] },
+  };
+}
+
 export const COMMANDS = [{
   name: "check",
   description: "Check if a stock is moving like a pump-and-dump",
   options: [{ type: 3, name: "ticker", description: "Stock symbol, like XYZ", required: true, max_length: 10 }],
   integration_types: [0, 1], // a server can add it, or a person can add it for themselves
   contexts: [0, 1, 2],       // servers, DMs with the bot, and group DMs
+}, {
+  name: "help",
+  description: "How TipChecker works and what its levels mean",
+  integration_types: [0, 1],
+  contexts: [0, 1, 2],
 }];
 
 async function registerCommands(env) {
