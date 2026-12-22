@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import worker, { COMMANDS, changesFor, checkReply, cleanTicker, helpReply, parseSubscribe, verifyDiscord, sendAlerts } from "../src/index.js";
+import worker, { COMMANDS, changesFor, checkReply, cleanTicker, helpReply, parseSubscribe, verifyDiscord, sendAlerts, forgetVisitors } from "../src/index.js";
 
 // A tiny stand-in for Cloudflare D1 on top of Node's built-in SQLite.
 function fakeD1() {
@@ -135,4 +135,46 @@ test("the daily email cap holds", async () => {
   assert.equal((await post("a@example.com")).status, 200);
   assert.equal((await post("b@example.com")).status, 503);
   assert.equal(sent.length, 1);
+});
+
+test("one visitor can't use up the day's emails", async () => {
+  sent = [];
+  const e = { ...env(), DAILY_EMAIL_CAP: "90" };
+  const post = (email, ip) => worker.fetch(new Request("https://w.example/alerts/subscribe", {
+    method: "POST", body: JSON.stringify({ email, tickers: ["X"] }), headers: { origin: SITE, "cf-connecting-ip": ip } }), e, {});
+  const from = async (ip, n, tag) => { const out = []; for (let i = 0; i < n; i++) out.push((await post(`${tag}${i}@example.com`, ip)).status); return out; };
+  const one = await from("192.0.2.1", 12, "a");
+  assert.equal(one.filter((s) => s === 200).length, 8);
+  assert.equal(one.at(-1), 429);
+  // the same IPv6 network counts as one visitor
+  await from("2001:db8:1:2:aaaa::1", 8, "b");
+  assert.equal((await post("b9@example.com", "2001:db8:1:2:bbbb::2")).status, 429);
+  // many visitors together stop at 40, which leaves the rest of the day's emails for alerts
+  for (let i = 10; i < 20; i++) await from(`192.0.2.${i}`, 4, `c${i}-`);
+  assert.equal(sent.length, 40);
+  assert.equal((await post("late@example.com", "192.0.2.99")).status, 503);
+  // no address is stored, and yesterday's codes are cleared
+  const keys = e.DB.raw.prepare("SELECT day FROM sends").all().map((r) => r.day);
+  assert.ok(!keys.some((k) => /192\.0|2001/.test(k)));
+  e.DB.raw.exec("INSERT INTO sends VALUES ('signup:2020-01-01:abc', 3), ('2020-01-01', 5)");
+  await forgetVisitors(e);
+  const after = e.DB.raw.prepare("SELECT day FROM sends").all().map((r) => r.day);
+  assert.ok(!after.includes("signup:2020-01-01:abc") && after.includes("2020-01-01") && after.length === keys.length + 1);
+});
+
+test("an alert over the daily cap is sent later, not lost", async () => {
+  sent = [];
+  const e = { ...env(), DAILY_EMAIL_CAP: "1" };
+  files["/api/levels.json"] = { as_of: "2026-12-22", as_of_text: "Dec 22, 2026", levels: { Z: ["pump", 80, "Shows a pump-like pattern"] } };
+  const add = (email) => e.DB.raw.prepare("INSERT INTO subscribers (email, tickers, token, confirmed, created_at) VALUES (?, '[\"Z\"]', ?, 1, '2026-12-01')").run(email, email);
+  add("a@example.com"); add("b@example.com");
+  assert.deepEqual(await sendAlerts(e), { sent: 1, skipped_over_cap: 1 });
+  e.DB.raw.exec("DELETE FROM sends"); // the next day
+  assert.deepEqual(await sendAlerts(e), { sent: 1, skipped_over_cap: 0 });
+  assert.deepEqual(sent.map((m) => m.to[0]), ["a@example.com", "b@example.com"]);
+  assert.equal((await sendAlerts(e)).sent, 0);
+});
+
+test("the Discord setup address is not public", async () => {
+  assert.equal((await worker.fetch(new Request("https://w.example/discord/setup"), env(), {})).status, 404);
 });
