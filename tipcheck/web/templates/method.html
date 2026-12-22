@@ -67,6 +67,7 @@
 
 <h2 id="ledger">The public record</h2>
 <p>Each night's scores are fingerprinted (SHA-256) and committed to a public GitHub repository{% if ledger_public %} (<a href="{{ ledger_public }}" rel="noopener">open it</a>){% endif %}, so anyone can confirm a flag existed before the outcome did. To check a day: <span class="mono">shasum -a 256 2026-12-18.json</span>, then compare with <span class="mono">SHA256SUMS</span>. Only live scans count; later recalculations are marked "replay."</p>
+<p>The record repeats no Yahoo Finance headlines, because Yahoo's terms limit republishing them. It keeps each item's date and source and whether it counted. On December 22, 2026 that text was removed from two earlier files. Their <span class="mono">REDACTIONS</span> file lists the original and new fingerprints, and the original files are still in the repository's history.</p>
 
 <h2>How results are measured</h2>
 <ul>
