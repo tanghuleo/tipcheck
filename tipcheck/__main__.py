@@ -8,7 +8,7 @@
   collect                       pull new posts and episodes from tracked creators
   extract                       pull stock calls out of new creator items into the review queue
   track                         seed the creator roster, collect feeds and paid-promotion disclosures,
-                                extract calls (also runs after every scan unless TRACKER=off)
+                                extract calls (after a scan only if TRACKER=on; off by default)
   export-calls                  write every creator call and its post to a JSON file, for review
   verify-ledger                 check every ledger file against its fingerprint
   check-detector                sanity-check the configured detector on the sample market
@@ -49,7 +49,7 @@ def cmd_scan(args) -> None:
     with db.get_engine().begin() as conn:
         res = run_scan(conn, md, det, day, mode="live")
         n = outcomes.update_outcomes(conn)
-    if os.environ.get("TRACKER", "on") != "off":
+    if os.environ.get("TRACKER", "off") == "on":  # creator scorecards were dropped on Dec 22, 2026
         from .creators.run import run_tracker
         with db.get_engine().begin() as conn:
             print("promoter tracker:", run_tracker(conn))
