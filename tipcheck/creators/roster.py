@@ -1,4 +1,6 @@
-"""The creators the tracker follows, approved by the site's owners on December 21, 2026.
+"""Sources the creator-call tracker was set up to read. The tracker is off: on December 22,
+2026 the site's owners decided not to publish creator scorecards. Nothing here is a finding
+about any person or company.
 
 Kinds of source the collector reads:
   rss, youtube, reddit  public feeds (collect.py)
@@ -16,7 +18,7 @@ from sqlalchemy.engine import Connection
 from .. import db
 
 ROSTER: list[dict] = [
-    # Paid promoters: they say in writing that they are paid, and list ticker, dates and amount.
+    # Newsletters that publish a disclosure page
     {"slug": "pennystocks-com", "name": "PennyStocks.com", "platform": "Paid promoter",
      "url": "https://pennystocks.com",
      "sources": [("disclosure", "https://pennystocks.com/pages/disclaimer")]},
@@ -26,13 +28,13 @@ ROSTER: list[dict] = [
     {"slug": "penny-stocks-united", "name": "Penny Stocks United", "platform": "Paid promoter",
      "url": "https://pennystocksunited.com",
      "sources": [("disclosure", "https://pennystocksunited.com/disclaimer")]},
-    # Pick newsletters and educators
+    # Newsletters and educators
     {"slug": "falcon-stocks", "name": "Falcon Stocks", "platform": "Pick newsletter",
      "url": "https://falconstocks.com", "sources": [("manual", "https://falconstocks.com")]},
     {"slug": "timothy-sykes", "name": "Timothy Sykes", "platform": "YouTube and blog",
      "url": "https://www.youtube.com/channel/UCoSG43KFjTe0trsteSQ46Ng", "followers": 472_000,
      "sources": [("youtube", "https://www.youtube.com/feeds/videos.xml?channel_id=UCoSG43KFjTe0trsteSQ46Ng")]},
-    # Investor relations media: paid by the companies they feature
+    # Company interview podcasts and media
     {"slug": "smallcapvoice", "name": "SmallCapVoice", "platform": "Investor relations media",
      "url": "https://www.smallcapvoice.com",
      "sources": [("rss", "https://www.smallcapvoice.com/feed/podcast/"),
@@ -46,8 +48,7 @@ ROSTER: list[dict] = [
     {"slug": "insider-financial", "name": "Insider Financial Talks Small Caps", "platform": "Podcast",
      "url": "https://podcasts.apple.com/podcast/id1586686350",
      "sources": [("rss", "https://anchor.fm/s/6b790b10/podcast/rss")]},
-    # Popular creators, approved December 21, 2026. Small-cap day traders first: they trade
-    # the same fast-moving stocks that pumps use.
+    # Finance channels on YouTube and TV
     {"slug": "ross-cameron", "name": "Ross Cameron (Warrior Trading)", "platform": "YouTube",
      "url": "https://www.youtube.com/@DaytradeWarrior", "followers": 2_100_000,
      "sources": [("youtube", "https://www.youtube.com/feeds/videos.xml?channel_id=UCBayuhgYpKNbhJxfExYkPfA")]},
