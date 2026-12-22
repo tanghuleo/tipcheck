@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import worker, { COMMANDS, changesFor, checkReply, cleanTicker, helpReply, parseSubscribe, verifyDiscord, sendAlerts, forgetVisitors } from "../src/index.js";
+import worker, { COMMANDS, changesFor, checkReply, cleanTicker, helpReply, parseSubscribe, verifyDiscord, sendAlerts, forgetVisitors, forgetUnconfirmed } from "../src/index.js";
 
 // A tiny stand-in for Cloudflare D1 on top of Node's built-in SQLite.
 function fakeD1() {
@@ -160,6 +160,21 @@ test("one visitor can't use up the day's emails", async () => {
   await forgetVisitors(e);
   const after = e.DB.raw.prepare("SELECT day FROM sends").all().map((r) => r.day);
   assert.ok(!after.includes("signup:2020-01-01:abc") && after.includes("2020-01-01") && after.length === keys.length + 1);
+});
+
+test("addresses nobody confirmed are deleted after 7 days", async () => {
+  const e = env();
+  const now = Date.parse("2026-12-22T12:00:00Z");
+  const add = (email, confirmed, created, asked) => e.DB.raw.prepare(
+    "INSERT INTO subscribers (email, tickers, token, confirmed, created_at, confirm_sent_at) VALUES (?, '[]', ?, ?, ?, ?)").run(email, email, confirmed, created, asked);
+  add("old@example.com", 0, "2026-12-15T11:59:00.000Z", "2026-12-15T11:59:00.000Z");
+  add("no-send-date@example.com", 0, "2026-12-01T00:00:00.000Z", null);
+  add("recent@example.com", 0, "2026-12-15T12:01:00.000Z", "2026-12-15T12:01:00.000Z");
+  add("asked-again@example.com", 0, "2026-12-01T00:00:00.000Z", "2026-12-20T00:00:00.000Z");
+  add("confirmed@example.com", 1, "2026-01-01T00:00:00.000Z", "2026-01-01T00:00:00.000Z");
+  await forgetUnconfirmed(e, now);
+  assert.deepEqual(e.DB.raw.prepare("SELECT email FROM subscribers ORDER BY email").all().map((r) => r.email),
+    ["asked-again@example.com", "confirmed@example.com", "recent@example.com"]);
 });
 
 test("an alert over the daily cap is sent later, not lost", async () => {
