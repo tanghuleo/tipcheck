@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Privacy | {{ settings.site_name }}{% endblock %}
+{% block description %}What {{ settings.site_name }} keeps and what it doesn't: no account needed, no ads, and an email address only if you sign up for alerts.{% endblock %}
+{% block main %}
+<h1>Privacy</h1>
+<p class="small sub">Effective December 22, 2026</p>
+<p>You can use {{ settings.site_name }} without an account or an email address. We don't show ads or sell or share your information for advertising.</p>
+
+<h2>On your device</h2>
+<p>Your watchlist stays in your browser. A message you paste on the Report page is never sent to us.</p>
+
+{% if settings.alerts_url %}<h2>Email alerts, if you sign up</h2>
+<p>We keep your email address, the stocks you watch, the last warning level we saw for each, and when you signed up. We use them only to send the alerts. Our database is on Cloudflare, and Resend delivers the emails. To stop sign-up abuse, we also keep a scrambled code made from your internet address, which is removed the next day.</p>
+<p>Every email has an unsubscribe link that deletes your record. Addresses that are never confirmed are deleted after 7 days. You need to be 13 or older to sign up.</p>
+
+{% endif %}{% if settings.discord_app_id %}<h2>Discord</h2>
+<p>When you use a command, Discord sends us the command and some account details. We use the stock symbol to answer and store none of it.</p>
+
+{% endif %}<h2>Visits</h2>
+<p>Cloudflare Web Analytics counts page visits without cookies. The site is hosted on GitHub Pages, which keeps server logs that can include internet addresses.</p>
+<p>We don't follow you across other websites, so Do Not Track signals change nothing here.</p>
+
+<h2>Stock charts</h2>
+<p>Stock charts come from TradingView and load from its servers. TradingView says its charts set no cookies, but it receives the address of the page you're on, the chart type, the stock symbol and your internet address. <a href="https://www.tradingview.com/widget-docs/faq/general/" rel="noopener">TradingView explains what it collects</a>.</p>
+
+<h2>Your choices and changes to this page</h2>
+<p>{% if settings.contact_email %}Write to <a href="mailto:{{ settings.contact_email }}">{{ settings.contact_email }}</a> to see, correct or delete what we hold. {% endif %}If we change this page in a way that matters, we'll update the date and say what changed at the top.</p>
+<p>The <a href="https://moneysenselab.com/terms/">Money Sense Lab terms of use</a> cover this site too.</p>
+{% endblock %}

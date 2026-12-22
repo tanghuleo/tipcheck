@@ -6,7 +6,7 @@
 <p>No ads, nothing for sale, no investment advice. It never says to buy, sell or short.</p>
 {% if static_site %}
 <p>No accounts and no cookies. Cloudflare Web Analytics counts page visits without identifying you. A pasted message never leaves your device, and your watchlist lives in your browser.</p>
-{% if settings.alerts_url %}<p>Email alerts are the one exception, and only if you sign up: your email address and the stocks you watch are kept so the alerts can be sent, and deleted when you unsubscribe. They're never shared or used for anything else.</p>{% endif %}
+{% if settings.alerts_url %}<p>Email alerts are the one exception, and only if you sign up: your email address and the stocks you watch are kept so the alerts can be sent, and deleted when you unsubscribe. They're never used for anything else. <a href="/privacy">Privacy</a> has the details.</p>{% endif %}
 {% if settings.discord_app_id %}<p>Discord: <a href="https://discord.com/oauth2/authorize?client_id={{ settings.discord_app_id }}" rel="noopener">add TipChecker</a> to a server or to your own account, then type <code>/check XYZ</code> in any chat.</p>{% endif %}
 {% else %}
 <p>Stored: the ticker, date and channel of a tip you report (never the message), your optional "were you going to buy?" answer, and a handle if you add one. A random cookie stops double counting.</p>
