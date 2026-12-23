@@ -47,9 +47,49 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
+    if (isScanTime(event)) {
+      ctx.waitUntil(startScan(env).then((r) => console.log("nightly scan:", JSON.stringify(r))));
+      return;
+    }
     ctx.waitUntil(Promise.allSettled([sendAlerts(env), registerCommands(env), forgetVisitors(env), forgetUnconfirmed(env)]));
   },
 };
+
+// ---- starting the nightly scan --------------------------------------------------------------
+// GitHub's own schedule for the scan is sometimes late or skipped, so this Worker starts it too.
+// These two times must match [triggers] in wrangler.toml (01:40 and 03:40 UTC, Tuesday to
+// Saturday, which is Monday to Friday evening in the U.S.).
+export const SCAN_CRONS = ["40 1 * * tue-sat", "40 3 * * tue-sat"];
+// The other timers run on the hour, so the minute tells them apart even if Cloudflare
+// reports the cron text in another form.
+export function isScanTime(event) {
+  if (SCAN_CRONS.includes(String(event.cron).toLowerCase())) return true;
+  return event.scheduledTime != null && new Date(event.scheduledTime).getUTCMinutes() === 40;
+}
+const NIGHTLY = "https://api.github.com/repos/tanghuleo/tipcheck/actions/workflows/nightly.yml";
+const RECENT_MS = 6 * 3600 * 1000;
+
+// Starts the scan unless one is already running or one succeeded in the last 6 hours, so the
+// same night isn't scanned twice. (The workflow also skips a day that's already in the ledger.)
+// Needs GH_DISPATCH_TOKEN: a GitHub token limited to this repository with Actions read and write.
+export async function startScan(env, now = Date.now()) {
+  if (!env.GH_DISPATCH_TOKEN) return { started: false, reason: "no GitHub token set" };
+  const headers = {
+    authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json",
+    "x-github-api-version": "2022-11-28", "user-agent": "tipchecker-helper",
+  };
+  const list = await fetch(`${NIGHTLY}/runs?per_page=10`, { headers });
+  if (!list.ok) return { started: false, reason: `GitHub answered ${list.status} when listing runs` };
+  const runs = (await list.json()).workflow_runs || [];
+  const busy = runs.find((r) => r.status !== "completed");
+  if (busy) return { started: false, reason: `run ${busy.id} is ${busy.status}` };
+  const done = runs.find((r) => r.conclusion === "success" && now - Date.parse(r.created_at) < RECENT_MS);
+  if (done) return { started: false, reason: `run ${done.id} already scanned tonight` };
+  const resp = await fetch(`${NIGHTLY}/dispatches`, {
+    method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ ref: "main" }),
+  });
+  return resp.status === 204 ? { started: true } : { started: false, reason: `GitHub answered ${resp.status}` };
+}
 
 // ---- shared ---------------------------------------------------------------------------------
 
