@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import worker, { COMMANDS, changesFor, checkReply, cleanTicker, helpReply, parseSubscribe, verifyDiscord, sendAlerts, forgetVisitors, forgetUnconfirmed } from "../src/index.js";
+import worker, { COMMANDS, changesFor, checkReply, cleanTicker, helpReply, parseSubscribe, verifyDiscord, sendAlerts, forgetVisitors, forgetUnconfirmed, startScan, SCAN_CRONS, isScanTime } from "../src/index.js";
 
 // A tiny stand-in for Cloudflare D1 on top of Node's built-in SQLite.
 function fakeD1() {
@@ -33,6 +33,7 @@ globalThis.fetch = async (url, init = {}) => {
     return new Response("{}", { status: 200 });
   }
   if (u.hostname === "discord.com") return new Response("[]", { status: 200 });
+  if (u.hostname === "api.github.com") return github(u, init);
   const body = files[u.pathname];
   return body ? new Response(JSON.stringify(body), { status: 200 }) : new Response("nope", { status: 404 });
 };
@@ -192,4 +193,60 @@ test("an alert over the daily cap is sent later, not lost", async () => {
 
 test("the Discord setup address is not public", async () => {
   assert.equal((await worker.fetch(new Request("https://w.example/discord/setup"), env(), {})).status, 404);
+});
+
+// ---- starting the nightly scan
+let ghRuns = [], dispatched = [];
+function github(u, init) {
+  if (u.pathname.endsWith("/nightly.yml/runs")) return new Response(JSON.stringify({ workflow_runs: ghRuns }), { status: 200 });
+  if (u.pathname.endsWith("/nightly.yml/dispatches") && init.method === "POST") {
+    dispatched.push({ auth: init.headers.authorization, body: JSON.parse(init.body) });
+    return new Response(null, { status: 204 });
+  }
+  return new Response("nope", { status: 404 });
+}
+const NOW = Date.parse("2026-12-23T01:40:00Z");
+const run = (hoursAgo, status, conclusion) => ({ id: hoursAgo, status, conclusion,
+  created_at: new Date(NOW - hoursAgo * 3600e3).toISOString() });
+
+test("the scan is started when nothing ran tonight", async () => {
+  ghRuns = [run(20, "completed", "success"), run(44, "completed", "failure")]; dispatched = [];
+  assert.deepEqual(await startScan({ GH_DISPATCH_TOKEN: "t" }, NOW), { started: true });
+  assert.deepEqual(dispatched, [{ auth: "Bearer t", body: { ref: "main" } }]);
+});
+
+test("the same night is not scanned twice", async () => {
+  dispatched = [];
+  ghRuns = [run(2, "completed", "success")];
+  assert.equal((await startScan({ GH_DISPATCH_TOKEN: "t" }, NOW)).started, false);
+  ghRuns = [run(0.2, "in_progress", null)];
+  assert.equal((await startScan({ GH_DISPATCH_TOKEN: "t" }, NOW)).started, false);
+  ghRuns = [run(0.1, "queued", null), run(20, "completed", "success")];
+  assert.equal((await startScan({ GH_DISPATCH_TOKEN: "t" }, NOW)).started, false);
+  assert.deepEqual(dispatched, []);
+  ghRuns = [run(2, "completed", "failure")]; // a failed run is retried by the backup time
+  assert.equal((await startScan({ GH_DISPATCH_TOKEN: "t" }, NOW)).started, true);
+});
+
+test("without a token nothing is sent to GitHub", async () => {
+  dispatched = []; ghRuns = [];
+  assert.equal((await startScan({}, NOW)).started, false);
+  assert.deepEqual(dispatched, []);
+});
+
+test("the scan times only start the scan, and match wrangler.toml", async () => {
+  const toml = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+  for (const c of SCAN_CRONS) assert.ok(toml.includes(`"${c}"`), c);
+  ghRuns = []; dispatched = []; sent = [];
+  const waits = [];
+  await worker.scheduled({ cron: SCAN_CRONS[0] }, { ...env(), GH_DISPATCH_TOKEN: "t" }, { waitUntil: (p) => waits.push(p) });
+  await Promise.all(waits);
+  assert.equal(dispatched.length, 1);
+  assert.deepEqual(sent, []);
+});
+
+test("scan times are told apart from the alert times", () => {
+  assert.equal(isScanTime({ cron: "40 3 * * TUE-SAT" }), true);
+  assert.equal(isScanTime({ cron: "40 1 * * 3-7", scheduledTime: Date.parse("2026-12-23T01:40:00Z") }), true);
+  assert.equal(isScanTime({ cron: "0 4 * * *", scheduledTime: Date.parse("2026-12-23T04:00:00Z") }), false);
 });
