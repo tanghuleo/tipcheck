@@ -10,6 +10,10 @@ Cloudflare Worker at https://tips-api.moneysenselab.com:
 - **Email alerts**: under the watchlist on the home page. One confirmation email, then an email
   only when a watched stock's level rises to "Some warning signs" or "Shows a pump-like pattern"
   in the nightly scan (`api/levels.json`). One-click unsubscribe deletes the address.
+- **Starting the nightly scan**: GitHub's own schedule is sometimes late or skipped, so at 01:40
+  and 03:40 UTC (Monday to Friday evening in the U.S.) the Worker starts the scan on GitHub,
+  unless a scan is already running or one succeeded in the last 6 hours. The workflow itself
+  also stops early if the day is already in the ledger, so a night is never scanned twice.
 
 Storage is one Cloudflare D1 table (`schema.sql`): email, watched symbols, the last levels sent,
 and a random token for the links. Emails go through Resend's free plan (100 a day); the Worker
@@ -29,7 +33,11 @@ address is stored.
    Install and User Install with the `applications.commands` scope.
 4. Email: verify `moneysenselab.com` in Resend (DNS records in Cloudflare), create an API key
    with sending access only, and put it in the secret `RESEND_API_KEY`.
-5. Set `ALERTS_URL=https://tips-api.moneysenselab.com` and `DISCORD_APP_ID` in
+5. Scan start: create a fine-grained GitHub token for this repository only, with the
+   Actions permission set to "Read and write" and nothing else, and put it in the secret
+   `GH_DISPATCH_TOKEN`. Without it the Worker does nothing at those times. The token expires
+   (a year at most), so renew it before then.
+6. Set `ALERTS_URL=https://tips-api.moneysenselab.com` and `DISCORD_APP_ID` in
    `.github/workflows/pages.yml` so the site shows the sign-up form and the Discord link.
 
 ## Tests

@@ -5,10 +5,12 @@ compatibility_date = "2026-12-01"
 
 routes = [{ pattern = "tips-api.moneysenselab.com", custom_domain = true }]
 
-# After the nightly scan (01:30 UTC) and the site publish that follows it. Each run only acts
-# once per scan day, so the second run is a backstop for a late publish.
+# 04:00 and 13:00: alerts and cleanup, after the nightly scan and the site publish that follows
+# it. Each run only acts once per scan day, so the second run is a backstop for a late publish.
+# 01:40 and 03:40, Tuesday to Saturday: start the nightly scan on GitHub (see SCAN_CRONS in
+# src/index.js, which must list the same two).
 [triggers]
-crons = ["0 4 * * *", "0 13 * * *"]
+crons = ["0 4 * * *", "0 13 * * *", "40 1 * * tue-sat", "40 3 * * tue-sat"]
 
 [vars]
 SITE_URL = "https://tips.moneysenselab.com"
@@ -22,4 +24,4 @@ binding = "DB"
 database_name = "tipchecker"
 database_id = "4510da4d-8f12-47f5-8139-243940a9e2f8"
 
-# Secrets (never in this file): wrangler secret put DISCORD_BOT_TOKEN / RESEND_API_KEY
+# Secrets (never in this file): wrangler secret put DISCORD_BOT_TOKEN / RESEND_API_KEY / GH_DISPATCH_TOKEN
