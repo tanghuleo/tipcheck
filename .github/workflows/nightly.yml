@@ -33,6 +33,10 @@ jobs:
       DEMO_BANNER: "false"
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The branch as it is now, not when this run was queued: a run that waited behind
+          # another one must see the ledger file that run committed.
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-python@v5
         with:
@@ -59,25 +63,38 @@ jobs:
           if [ -z "$DAY" ]; then DAY=$(python -c "from tipcheck.tradingday import latest_closed_day as d; print(d())"); fi
           echo "DAY=$DAY" >> "$GITHUB_ENV"
 
+      # The scan can be started by GitHub's schedule, its backups, the TipChecker helper or by
+      # hand. Whichever comes second finds the day in the ledger and stops here.
+      - name: Skip a day that's already scanned
+        run: |
+          if ls ledger/*/"${DAY:0:4}/$DAY.json" > /dev/null 2>&1; then
+            echo "$DAY is already in the ledger; nothing to do"
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+
       - name: Load any missing days
+        if: env.SKIP != '1'
         run: |
           mkdir -p data
           python -m tipcheck backfill --days 130
 
       - name: Scan
+        if: env.SKIP != '1'
         run: python -m tipcheck scan --date "$DAY"
 
       - name: Save price history
-        if: always()
+        if: always() && env.SKIP != '1'
         uses: actions/cache/save@v4
         with:
           path: data
           key: prices-${{ github.run_id }}
 
       - name: Check the ledger
+        if: env.SKIP != '1'
         run: python -m tipcheck verify-ledger
 
       - name: Commit the day's ledger
+        if: env.SKIP != '1'
         run: |
           git config user.name "tipcheck-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
